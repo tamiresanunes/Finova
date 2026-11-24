@@ -1,3 +1,4 @@
+import ComponentesDemo from './ComponentesDemo.jsx'
 import './DesignSystem.css'
 
 // Página de referência do design system. Só existe em desenvolvimento (rota /design-system).
@@ -223,6 +224,8 @@ export default function DesignSystem() {
           </div>
         </div>
       </section>
+
+      <ComponentesDemo />
     </main>
   )
 }
