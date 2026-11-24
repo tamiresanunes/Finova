@@ -1,0 +1,13 @@
+/* Estilos globais mínimos. Cores, tipografia e reset completos entram na FE02. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+.em-construcao {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 16px;
+}
