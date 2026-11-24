@@ -34,6 +34,7 @@
   --color-success-soft: #e4efe8;
   --color-danger: #a63d40; /* Despesas, alertas críticos, orçamento estourado */
   --color-danger-soft: #f7e3e1;
+  --color-danger-hover: #8c3134;
   --color-warning: #8a5a00; /* Alertas de atenção, perto do limite */
   --color-warning-soft: #f6ead2;
   --color-info: #3a5a7c; /* Mensagens informativas, insights */

@@ -130,3 +130,39 @@
 .ds__shadow {
   border-radius: var(--radius-md);
 }
+
+/* ---------- Seção de componentes ---------- */
+.ds__form-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .ds__form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ds__form-full {
+    grid-column: 1 / -1;
+  }
+}
+
+.ds__row {
+  align-items: center;
+}
+
+.ds__table-card > .card__header {
+  padding: var(--space-5) var(--space-6) 0;
+}
+
+.ds__table-card .table-wrapper {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.ds__skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

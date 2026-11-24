@@ -1,0 +1,88 @@
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field__label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  color: var(--color-text);
+}
+
+.field__required {
+  color: var(--color-danger);
+}
+
+.field__hint {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.field__error {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger);
+}
+
+/* Campo em si (input, select, textarea) */
+.field__control {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.field__control::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.field__control:hover:not(:disabled) {
+  border-color: var(--color-text-secondary);
+}
+
+.field__control:focus-visible {
+  border-color: var(--color-primary);
+  border-radius: var(--radius-md);
+}
+
+.field__control:disabled {
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.field--invalid .field__control {
+  border-color: var(--color-danger);
+}
+
+textarea.field__control {
+  min-height: 96px;
+  resize: vertical;
+}
+
+select.field__control {
+  appearance: none;
+  padding-right: var(--space-10);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23756C69' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  cursor: pointer;
+}
+
+input[type='date'].field__control {
+  font-variant-numeric: tabular-nums;
+}
+
+.field__control--money {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
