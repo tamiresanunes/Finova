@@ -1,44 +1,44 @@
 /*
  * Design tokens do Finova
- * Fonte: documento de requisitos (paleta de cores e tabela de tipografia).
+ * Cores: paleta índigo (escolhida em 25/11/2026 no lugar do vinho do PDF).
+ * Tipografia: tabela do documento de requisitos.
  * Todas as telas e componentes devem usar estas variáveis, nunca valores soltos.
  */
 
 :root {
-  /* ---------- Paleta do PDF ---------- */
-  --color-primary: #7d2a42; /* Vinho (PDF: #6B3F45, ajustado para ficar menos amarronzado) */
-  --color-primary-dark: #4f1a2b; /* Bordô profundo (PDF: #452A2F) */
-  --color-accent: #b8797b; /* Rosé queimado */
-  --color-bg: #f7f4ef; /* Marfim */
-  --color-bg-secondary: #e9e2d9; /* Areia clara */
-  --color-card: #fffdf9; /* Branco quente */
-  --color-text: #292627; /* Grafite quente */
-  --color-text-secondary: #756c69; /* Taupe */
-  --color-border: #d8d0ca; /* Bege acinzentado */
+  /* ---------- Paleta principal (índigo) ---------- */
+  --color-primary: #4f46e5; /* Índigo */
+  --color-primary-dark: #312e81; /* Índigo profundo */
+  --color-accent: #6366f1; /* Índigo claro: ícones, texto grande e decoração */
+  --color-bg: #fafaff; /* Fundo das páginas */
+  --color-bg-secondary: #f1f1f7; /* Áreas de apoio, campos desabilitados */
+  --color-card: #ffffff;
+  --color-text: #18181b; /* Grafite */
+  --color-text-secondary: #52525b; /* Cinza */
+  --color-border: #e4e4e7;
 
   /*
    * Regras de contraste (WCAG AA), verificadas em tokens.test.js:
-   * - Texto secundário (taupe) só sobre marfim ou branco quente; sobre areia clara use o texto principal.
-   * - Rosé queimado (accent) só em texto grande (≥ 24 px), ícones e elementos decorativos.
+   * - Accent só em texto grande (≥ 24 px), ícones e elementos decorativos.
    * - --color-border é decorativa (divisórias, cards). Campos de formulário usam --color-border-strong.
    */
 
-  /* ---------- Cores complementares (não estão no PDF) ---------- */
-  --color-border-strong: #8f847f; /* Bordas de campos: contraste ≥ 3:1 */
-  --color-on-primary: #fffdf9; /* Texto sobre o vinho */
-  --color-primary-hover: #6a2238;
-  --color-primary-soft: #f6e6eb; /* Fundo suave para itens ativos */
+  /* ---------- Cores complementares ---------- */
+  --color-border-strong: #85858f; /* Bordas de campos: contraste ≥ 3:1 */
+  --color-on-primary: #ffffff; /* Texto sobre o índigo */
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #e0e7ff; /* Lilás: fundo suave para itens ativos */
 
   /* ---------- Cores semânticas ---------- */
-  --color-success: #2e6b4e; /* Receitas, metas em dia, dentro do orçamento */
-  --color-success-soft: #e4efe8;
-  --color-danger: #a63d40; /* Despesas, alertas críticos, orçamento estourado */
-  --color-danger-soft: #f7e3e1;
-  --color-danger-hover: #8c3134;
-  --color-warning: #8a5a00; /* Alertas de atenção, perto do limite */
-  --color-warning-soft: #f6ead2;
-  --color-info: #3a5a7c; /* Mensagens informativas, insights */
-  --color-info-soft: #e2e9f1;
+  --color-success: #047857; /* Receitas, metas em dia, dentro do orçamento */
+  --color-success-soft: #d1fae5;
+  --color-danger: #b91c1c; /* Despesas, alertas críticos, orçamento estourado */
+  --color-danger-soft: #fee2e2;
+  --color-danger-hover: #991b1b;
+  --color-warning: #92400e; /* Alertas de atenção, perto do limite */
+  --color-warning-soft: #fef3c7;
+  --color-info: #0369a1; /* Mensagens informativas, insights */
+  --color-info-soft: #e0f2fe;
 
   /* ---------- Famílias tipográficas ---------- */
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
@@ -92,10 +92,11 @@
   --radius-xl: 24px; /* Modais */
   --radius-full: 9999px; /* Pílulas e avatares */
 
-  /* ---------- Sombras (tom quente, baseado no grafite) ---------- */
-  --shadow-sm: 0 1px 2px rgb(41 38 39 / 0.06);
-  --shadow-md: 0 2px 4px rgb(41 38 39 / 0.04), 0 4px 12px rgb(41 38 39 / 0.06);
-  --shadow-lg: 0 8px 24px rgb(41 38 39 / 0.1), 0 2px 6px rgb(41 38 39 / 0.05);
+  /* ---------- Sombras (baseadas no grafite) ---------- */
+  --shadow-sm: 0 1px 2px rgb(24 24 27 / 0.06);
+  --shadow-md: 0 2px 4px rgb(24 24 27 / 0.04), 0 4px 12px rgb(24 24 27 / 0.06);
+  --shadow-lg: 0 8px 24px rgb(24 24 27 / 0.1), 0 2px 6px rgb(24 24 27 / 0.05);
+  --color-backdrop: rgb(24 24 27 / 0.45); /* Fundo escurecido atrás de modais e do menu */
 
   /* ---------- Foco ---------- */
   --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-primary);

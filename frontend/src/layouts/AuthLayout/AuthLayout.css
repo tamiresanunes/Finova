@@ -56,7 +56,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-sm);
-  background-color: rgb(255 253 249 / 0.14);
+  background-color: rgb(255 255 255 / 0.14);
 }
 
 .auth-layout__footer {
