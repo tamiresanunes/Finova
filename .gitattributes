@@ -6,6 +6,9 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 
+# Estatística de linguagens do GitHub: os scripts de apoio não entram, só o código do app
+scripts/** linguist-detectable=false
+
 # Arquivos binários
 *.png binary
 *.jpg binary
