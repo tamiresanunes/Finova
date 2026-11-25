@@ -23,17 +23,14 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05)
 }
 
-describe('paleta (PDF, com o vinho ajustado)', () => {
+describe('paleta índigo', () => {
   it.each([
-    ['--color-primary', '#7D2A42'],
-    ['--color-primary-dark', '#4F1A2B'],
-    ['--color-accent', '#B8797B'],
-    ['--color-bg', '#F7F4EF'],
-    ['--color-bg-secondary', '#E9E2D9'],
-    ['--color-card', '#FFFDF9'],
-    ['--color-text', '#292627'],
-    ['--color-text-secondary', '#756C69'],
-    ['--color-border', '#D8D0CA'],
+    ['--color-primary', '#4F46E5'],
+    ['--color-primary-dark', '#312E81'],
+    ['--color-primary-soft', '#E0E7FF'],
+    ['--color-bg', '#FAFAFF'],
+    ['--color-card', '#FFFFFF'],
+    ['--color-text-secondary', '#52525B'],
   ])('%s é %s', (name, hex) => {
     expect(token(name)).toBe(hex)
   })
@@ -46,7 +43,7 @@ describe('contraste WCAG AA', () => {
   // Texto normal: mínimo 4,5:1
   it.each([
     ...todosOsFundos.map((bg) => ['--color-text', bg]),
-    ...fundos.map((bg) => ['--color-text-secondary', bg]),
+    ...todosOsFundos.map((bg) => ['--color-text-secondary', bg]),
     ...todosOsFundos.map((bg) => ['--color-primary', bg]),
     ...todosOsFundos.map((bg) => ['--color-primary-dark', bg]),
     ...todosOsFundos.flatMap((bg) =>
@@ -72,12 +69,5 @@ describe('contraste WCAG AA', () => {
     ...fundos.map((bg) => ['--color-border-strong', bg]),
   ])('elemento %s sobre %s ≥ 3:1', (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(3)
-  })
-
-  // Combinação proibida documentada em tokens.css: o teste avisa se ela passar a ser permitida
-  it('texto secundário sobre areia clara fica abaixo de 4,5:1 (uso proibido)', () => {
-    expect(contrast(token('--color-text-secondary'), token('--color-bg-secondary'))).toBeLessThan(
-      4.5,
-    )
   })
 })

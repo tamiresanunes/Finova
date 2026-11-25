@@ -125,13 +125,13 @@ describe('categoryService', () => {
 
   it('não deixa repetir nome no mesmo tipo nem alterar as padrão', async () => {
     await expect(
-      categoryService.create({ name: 'lazer', type: 'SAIDA', color: '#7d2a42' }),
+      categoryService.create({ name: 'lazer', type: 'SAIDA', color: '#4f46e5' }),
     ).rejects.toMatchObject({ status: 400, fields: { name: expect.any(String) } })
     await expect(categoryService.remove('cat-lazer')).rejects.toMatchObject({ status: 403 })
   })
 
   it('não exclui categoria em uso e informa quantos itens a usam', async () => {
-    const pets = await categoryService.create({ name: 'Pets', type: 'SAIDA', color: '#7d2a42' })
+    const pets = await categoryService.create({ name: 'Pets', type: 'SAIDA', color: '#4f46e5' })
     await transactionService.create({ ...expense, categoryId: pets.id })
     await expect(categoryService.remove(pets.id)).rejects.toMatchObject({
       status: 409,
