@@ -1,0 +1,21 @@
+.not-found {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--page-gutter);
+  text-align: center;
+}
+
+.not-found__code {
+  margin-top: var(--space-6);
+  font-family: var(--font-serif);
+  font-size: 72px;
+  line-height: 1;
+  color: var(--color-accent);
+}
+
+.not-found .button {
+  margin-top: var(--space-3);
+}

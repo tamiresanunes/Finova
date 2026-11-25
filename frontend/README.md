@@ -38,14 +38,14 @@ A aplicação abre em http://localhost:5173.
 
 ```
 src/
-├── components/      # Componentes reutilizáveis (Button, Card, Modal...)
-├── layouts/         # Estruturas de página (AppLayout, AuthLayout)
-├── mocks/           # Dados simulados usados antes do backend existir
-├── pages/           # Uma pasta ou arquivo por tela
-├── services/        # Funções que buscam e enviam dados (mock ou API)
-├── store/           # Estado global da aplicação
-├── styles/          # CSS global, cores e tipografia
+├── auth/            # Sessão do usuário (AuthProvider, useAuth)
+├── components/      # Componentes reutilizáveis (Button, Card, Modal, PageHeader...)
+├── layouts/         # Estruturas de página (AppLayout com menu lateral, AuthLayout)
+├── pages/           # Uma pasta por tela (Dashboard, Transacoes, Metas...)
+├── routes/          # Caminhos das rotas e proteção de acesso
+├── styles/          # Tokens de cores e tipografia, reset e estilos globais
 ├── test/            # Configuração dos testes
-└── utils/
-    └── finance/     # Regras de cálculo financeiro (saldo, metas, orçamento...)
+└── utils/           # Funções de apoio (formatação de valores e datas)
 ```
+
+Novas pastas só são criadas quando uma issue precisar delas (ex.: `services/` e `mocks/` na FE05).

@@ -115,6 +115,7 @@
   /* ---------- Layout ---------- */
   --content-max-width: 1200px;
   --sidebar-width: 248px;
+  --sidebar-collapsed-width: 64px;
   --header-height: 64px;
   --page-gutter: var(--space-4);
 
