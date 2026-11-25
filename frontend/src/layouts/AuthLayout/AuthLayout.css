@@ -1,0 +1,19 @@
+.auth-layout {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--page-gutter);
+}
+
+.auth-layout__card {
+  width: min(420px, calc(100vw - 2 * var(--page-gutter)));
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-6);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
