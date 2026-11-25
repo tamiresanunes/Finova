@@ -1,4 +1,5 @@
 import { categoriesOf, newId } from '../mocks/db.js'
+import { normalizeText } from '../utils/format.js'
 import { assertValid, mockRequest, notFound, toMoney } from './request.js'
 
 /**
@@ -13,9 +14,6 @@ import { assertValid, mockRequest, notFound, toMoney } from './request.js'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_PAGE_SIZE = 100
-
-// Busca sem diferenciar maiúsculas e acentos
-const normalize = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** RN08.1 a RN08.3. A categoria do sistema só é aceita se a transação já era dela (aporte/resgate). */
 function validate(data, input, current) {
@@ -83,7 +81,7 @@ export const transactionService = {
   list(params = {}) {
     const { from, to, type, categoryIds, minAmount, maxAmount, q } = params
     const { sortBy = 'date', order = 'desc', page = 1, pageSize = 20 } = params
-    const search = q ? normalize(q.trim()) : ''
+    const search = q ? normalizeText(q.trim()) : ''
 
     return mockRequest(({ data }) => {
       const filtered = data.transactions.filter(
@@ -94,7 +92,7 @@ export const transactionService = {
           (!categoryIds?.length || categoryIds.includes(t.categoryId)) &&
           (minAmount == null || t.amount >= minAmount) &&
           (maxAmount == null || t.amount <= maxAmount) &&
-          (!search || normalize(t.description).includes(search)),
+          (!search || normalizeText(t.description).includes(search)),
       )
       const items = sortTransactions(filtered, data, sortBy, order)
       if (pageSize === 0) return { items, total: items.length, page: 1, pageSize: items.length }

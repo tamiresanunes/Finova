@@ -94,3 +94,9 @@ export function formatPercent(value, fractionDigits = 0) {
     maximumFractionDigits: fractionDigits,
   }).format(Number(value) / 100)
 }
+
+/**
+ * Texto para comparar em buscas, sem diferenciar maiúsculas e acentos: "Salário" → "salario".
+ * @param {string} text
+ */
+export const normalizeText = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()

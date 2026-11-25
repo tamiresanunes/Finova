@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import Badge from '../../components/Badge/Badge.jsx'
 import Button from '../../components/Button/Button.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
@@ -9,27 +10,47 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import Table from '../../components/Table/Table.jsx'
 import { useData } from '../../store/useData.js'
 import { useTransactionForm } from '../../transactions/useTransactionForm.js'
+import { today } from '../../utils/date.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
+import TransactionFilters from './TransactionFilters.jsx'
+import { applyFilters, filtersToParams, readFilters } from './filterTransactions.js'
 import './TransacoesPage.css'
 
 const PAGE_SIZE = 20
 
-// RN10.2: da mais recente para a mais antiga; no mesmo dia, a cadastrada por último primeiro
-const byDateDesc = (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
-
-/** RF10: todas as transações numa tabela, 20 por página. Filtros e ordenação entram na FE11. */
+/**
+ * RF10 a RF13: transações numa tabela com filtros, busca, ordenação e 20 por página.
+ * Os filtros ficam na URL (?de=...&ate=...), então continuam ao recarregar.
+ */
 export default function TransacoesPage() {
   const { status, transactions, categories, reload } = useData()
   const { openTransactionForm, confirmDeleteTransaction } = useTransactionForm()
-  const [page, setPage] = useState(1)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = readFilters(searchParams)
+  // Muda a cada "Limpar filtros", para a barra de filtros recomeçar (inclusive o texto da busca)
+  const [clearCount, setClearCount] = useState(0)
 
-  const sorted = useMemo(() => [...transactions].sort(byDateDesc), [transactions])
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
+  const filtered = useMemo(
+    () => applyFilters(transactions, readFilters(searchParams), categoryById),
+    [transactions, searchParams, categoryById],
+  )
 
   // Se uma exclusão esvaziar a última página, mostra a anterior
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
-  const currentPage = Math.min(page, pageCount)
-  const rows = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(filters.page, pageCount)
+  const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  // Mudar filtro ou ordem volta para a página 1
+  const updateFilters = (changes) =>
+    setSearchParams(filtersToParams({ ...filters, page: 1, ...changes }), { replace: true })
+  const clearFilters = () => {
+    setClearCount((count) => count + 1)
+    setSearchParams(
+      filtersToParams({ ...readFilters(new URLSearchParams()), sort: filters.sort }),
+      { replace: true },
+    )
+  }
 
   const newButton = (
     <Button icon={<Icon name="plus" size={18} />} onClick={() => openTransactionForm()}>
@@ -38,11 +59,19 @@ export default function TransacoesPage() {
   )
 
   const columns = [
-    { key: 'date', header: 'Data', width: '120px', render: (t) => formatDate(t.date) },
+    {
+      key: 'date',
+      header: 'Data',
+      width: '120px',
+      sortable: true,
+      defaultDirection: 'desc',
+      render: (t) => formatDate(t.date),
+    },
     { key: 'description', header: 'Descrição' },
     {
       key: 'category',
       header: 'Categoria',
+      sortable: true,
       render: (t) => {
         const category = categoryById.get(t.categoryId)
         return (
@@ -71,6 +100,8 @@ export default function TransacoesPage() {
       key: 'amount',
       header: 'Valor',
       align: 'right',
+      sortable: true,
+      defaultDirection: 'desc',
       render: (t) => (
         <span className={t.type === 'ENTRADA' ? 'text-income' : 'text-expense'}>
           {t.type === 'ENTRADA' ? '+' : '−'}
@@ -130,7 +161,7 @@ export default function TransacoesPage() {
         }
       />
     )
-  } else if (sorted.length === 0) {
+  } else if (transactions.length === 0) {
     content = (
       <EmptyState
         title="Nenhuma transação ainda"
@@ -138,15 +169,36 @@ export default function TransacoesPage() {
         action={newButton}
       />
     )
+  } else if (filtered.length === 0) {
+    content = (
+      <EmptyState
+        icon="search"
+        title="Nenhuma transação encontrada"
+        description="Nenhuma transação combina com os filtros e a busca escolhidos."
+        action={
+          <Button variant="secondary" onClick={clearFilters}>
+            Limpar filtros
+          </Button>
+        }
+      />
+    )
   } else {
     content = (
       <>
-        <Table caption="Transações" columns={columns} data={rows} />
+        <Table
+          caption="Transações"
+          columns={columns}
+          data={rows}
+          sort={filters.sort}
+          onSortChange={(sort) => updateFilters({ sort })}
+        />
         <Pagination
           page={currentPage}
           pageSize={PAGE_SIZE}
-          total={sorted.length}
-          onPageChange={setPage}
+          total={filtered.length}
+          onPageChange={(page) =>
+            setSearchParams(filtersToParams({ ...filters, page }), { replace: true })
+          }
           itemLabel={['transação', 'transações']}
         />
       </>
@@ -160,6 +212,16 @@ export default function TransacoesPage() {
         subtitle="Gerencie suas receitas e despesas"
         actions={newButton}
       />
+      {status === 'ready' && transactions.length > 0 && (
+        <TransactionFilters
+          key={clearCount}
+          filters={filters}
+          categories={categories}
+          today={today()}
+          onChange={updateFilters}
+          onClear={clearFilters}
+        />
+      )}
       {content}
     </>
   )

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from '../../App.jsx'
 import AuthProvider from '../../auth/AuthProvider.jsx'
@@ -117,5 +117,100 @@ describe('tabela de transações', () => {
     const buttons = screen.getAllByRole('button', { name: 'Nova transação' })
     await user.click(buttons[buttons.length - 1])
     expect(screen.getByRole('dialog', { name: 'Nova transação' })).toBeInTheDocument()
+  })
+})
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="url">{location.search}</output>
+}
+
+function renderAt(path) {
+  signInAsDemo()
+  const user = userEvent.setup()
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <ToastProvider>
+          <App />
+          <LocationProbe />
+        </ToastProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+  return user
+}
+
+const url = () => new URLSearchParams(screen.getByTestId('url').textContent)
+const descriptionsInTable = async () =>
+  (await bodyRows()).map((row) => within(row).getAllByRole('cell')[1].textContent)
+
+describe('filtros, busca e ordenação', () => {
+  it('a busca espera a digitação e vai para a URL', async () => {
+    const user = renderAt('/transacoes')
+    await bodyRows()
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar transação' }), 'SALARIO')
+
+    expect(url().get('q')).toBeNull() // ainda esperando os 300 ms
+    await waitFor(() => expect(url().get('q')).toBe('SALARIO'))
+    const descriptions = await descriptionsInTable()
+    expect(new Set(descriptions)).toEqual(new Set(['Salário']))
+  })
+
+  it('clicar no cabeçalho ordena e clicar de novo inverte', async () => {
+    const user = renderAt('/transacoes')
+    await bodyRows()
+    const valueHeader = screen.getByRole('columnheader', { name: /Valor/ })
+    expect(screen.getByRole('columnheader', { name: /Data/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    )
+
+    await user.click(within(valueHeader).getByRole('button'))
+    expect(valueHeader).toHaveAttribute('aria-sort', 'descending')
+    expect(url().get('ordem')).toBe('valor')
+
+    await user.click(within(valueHeader).getByRole('button'))
+    expect(valueHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(url().get('sentido')).toBe('asc')
+  })
+
+  it('os filtros da URL são aplicados ao abrir a página', async () => {
+    renderAt('/transacoes?tipo=ENTRADA&categorias=cat-salario')
+    const rows = await bodyRows()
+    expect(rows.every((row) => within(row).queryByText('Receita'))).toBe(true)
+    expect(screen.getByLabelText('Tipo')).toHaveValue('ENTRADA')
+    expect(screen.getByText('Salário', { selector: 'summary' })).toBeInTheDocument()
+  })
+
+  it('atalho de período grava as datas na URL', async () => {
+    const user = renderAt('/transacoes')
+    await bodyRows()
+    await user.selectOptions(screen.getByLabelText('Período'), 'Este ano')
+
+    const year = new Date().getFullYear()
+    expect(url().get('de')).toBe(`${year}-01-01`)
+    expect(url().get('ate')).toBe(`${year}-12-31`)
+  })
+
+  it('valor mínimo maior que o máximo mostra erro', async () => {
+    renderAt('/transacoes?min=500&max=100')
+    await bodyRows()
+    expect(screen.getByLabelText('Valor máximo')).toHaveAccessibleDescription(
+      'O valor máximo precisa ser maior que o mínimo.',
+    )
+  })
+
+  it('sem resultado mostra mensagem própria, e "Limpar filtros" volta tudo', async () => {
+    const user = renderAt('/transacoes?q=nada-com-isso&ordem=valor')
+    expect(await screen.findByText('Nenhuma transação encontrada')).toBeInTheDocument()
+
+    const [clearButton] = screen.getAllByRole('button', { name: 'Limpar filtros' })
+    await user.click(clearButton)
+
+    expect(await screen.findByRole('table', { name: 'Transações' })).toBeInTheDocument()
+    expect(url().get('q')).toBeNull()
+    expect(url().get('ordem')).toBe('valor') // a ordenação continua
+    expect(screen.getByRole('searchbox', { name: 'Buscar transação' })).toHaveValue('')
   })
 })
