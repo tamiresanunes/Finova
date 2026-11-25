@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { writeSession } from '../auth/session.js'
 import ToastProvider from '../components/Toast/ToastProvider.jsx'
 import { DEMO_USER } from '../mocks/seed.js'
-import { goalService, transactionService } from '../services/index.js'
+import { billService, goalService, transactionService } from '../services/index.js'
 import { mockToken } from '../services/request.js'
 import DataProvider from '../store/DataProvider.jsx'
 import { useData } from '../store/useData.js'
@@ -14,7 +14,7 @@ import { useTransactionForm } from './useTransactionForm.js'
 
 // Tela de teste: botões que abrem o formulário e o total de transações do estado global
 function Screen({ editId }) {
-  const { openTransactionForm } = useTransactionForm()
+  const { openTransactionForm, confirmDeleteTransaction } = useTransactionForm()
   const { status, transactions } = useData()
   const editing = transactions.find((t) => t.id === editId)
   return (
@@ -22,6 +22,7 @@ function Screen({ editId }) {
       <p>{status === 'ready' ? `${transactions.length} transações` : 'carregando'}</p>
       <button onClick={() => openTransactionForm()}>Abrir nova</button>
       {editing && <button onClick={() => openTransactionForm(editing)}>Abrir edição</button>}
+      {editing && <button onClick={() => confirmDeleteTransaction(editing)}>Excluir direto</button>}
     </>
   )
 }
@@ -161,5 +162,70 @@ describe('formulário de transação', () => {
 
     await screen.findByText('Transação atualizada.')
     expect((await goalService.get(goal.id)).accumulated).toBe(goal.accumulated + 100)
+  })
+})
+
+describe('excluir transação', () => {
+  const alert = () => screen.getByRole('alertdialog')
+
+  it('pelo modal de edição: confirma mostrando descrição, data e valor, e fecha tudo', async () => {
+    const [salary] = (await transactionService.list({ q: 'Salário' })).items
+    const user = await renderForm({ editId: salary.id })
+    const before = countText()
+    await user.click(screen.getByRole('button', { name: 'Abrir edição' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Excluir transação' }))
+
+    expect(within(alert()).getByRole('heading', { name: 'Excluir transação?' })).toBeInTheDocument()
+    expect(alert()).toHaveTextContent('Salário')
+    expect(alert()).toHaveTextContent(salary.date.split('-').reverse().join('/'))
+    expect(alert()).toHaveTextContent(/\+R\$\s6\.200,00/)
+    expect(within(alert()).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+
+    await user.click(within(alert()).getByRole('button', { name: 'Excluir' }))
+
+    expect(await screen.findByText('Transação excluída.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(countText()).toBe(before - 1))
+    await expect(transactionService.get(salary.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('cancelar não altera nada e volta para a edição', async () => {
+    const [salary] = (await transactionService.list({ q: 'Salário' })).items
+    const user = await renderForm({ editId: salary.id })
+    const before = countText()
+    await user.click(screen.getByRole('button', { name: 'Abrir edição' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Excluir transação' }))
+    await user.click(within(alert()).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+    expect(countText()).toBe(before)
+    await expect(transactionService.get(salary.id)).resolves.toBeTruthy()
+  })
+
+  it('avisa e remove o aporte quando a transação é de uma meta', async () => {
+    const goal = (await goalService.list()).find((g) => g.name === 'Reserva de emergência')
+    const contribution = (await goalService.listContributions(goal.id)).find((c) => c.transactionId)
+    const user = await renderForm({ editId: contribution.transactionId })
+    await user.click(screen.getByRole('button', { name: 'Excluir direto' }))
+
+    expect(alert()).toHaveTextContent('aporte também será removido')
+    await user.click(within(alert()).getByRole('button', { name: 'Excluir' }))
+    await screen.findByText('Transação excluída.')
+    expect((await goalService.get(goal.id)).accumulated).toBe(
+      goal.accumulated - contribution.amount,
+    )
+  })
+
+  it('avisa e devolve a conta para Pendente quando a transação é um pagamento', async () => {
+    const paid = (await billService.list()).find((b) => b.paidAt)
+    const user = await renderForm({ editId: paid.transactionId })
+    await user.click(screen.getByRole('button', { name: 'Excluir direto' }))
+
+    expect(alert()).toHaveTextContent(`"${paid.description}", que voltará para Pendente`)
+    await user.click(within(alert()).getByRole('button', { name: 'Excluir' }))
+    await screen.findByText('Transação excluída.')
+    expect((await billService.list()).find((b) => b.id === paid.id).paidAt).toBeNull()
   })
 })
