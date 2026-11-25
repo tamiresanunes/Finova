@@ -143,3 +143,32 @@ describe('cadastro', () => {
     expect(readSession().user.name).toBe('Bruno Lima')
   })
 })
+
+describe('recuperar senha', () => {
+  it('o login leva à tela de recuperar senha', async () => {
+    const user = renderAt('/login')
+    await user.click(screen.getByRole('link', { name: 'Esqueceu a senha?' }))
+    expect(screen.getByRole('heading', { name: 'Esqueceu a senha?' })).toBeInTheDocument()
+  })
+
+  it('valida o e-mail antes de enviar', async () => {
+    const user = renderAt('/recuperar-senha')
+    await user.type(field('E-mail'), 'ana@')
+    await user.click(submit('Enviar link'))
+    expect(field('E-mail')).toHaveAccessibleDescription('Informe um e-mail válido.')
+    expect(field('E-mail')).toHaveFocus()
+  })
+
+  it('confirma o envio sem revelar se o e-mail tem conta', async () => {
+    const user = renderAt('/recuperar-senha')
+    await user.type(field('E-mail'), 'ninguem@exemplo.com')
+    await user.click(submit('Enviar link'))
+
+    expect(await screen.findByRole('heading', { name: 'Verifique seu e-mail' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Se existir uma conta com ninguem@exemplo.com',
+    )
+    await user.click(screen.getByRole('link', { name: 'Voltar para o login' }))
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+  })
+})

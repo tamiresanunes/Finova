@@ -23,10 +23,10 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05)
 }
 
-describe('paleta do PDF', () => {
+describe('paleta (PDF, com o vinho ajustado)', () => {
   it.each([
-    ['--color-primary', '#6B3F45'],
-    ['--color-primary-dark', '#452A2F'],
+    ['--color-primary', '#7D2A42'],
+    ['--color-primary-dark', '#4F1A2B'],
     ['--color-accent', '#B8797B'],
     ['--color-bg', '#F7F4EF'],
     ['--color-bg-secondary', '#E9E2D9'],

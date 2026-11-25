@@ -101,6 +101,21 @@ describe('authService', () => {
   })
 })
 
+describe('authService.requestPasswordReset', () => {
+  it('responde igual com ou sem conta, e recusa e-mail inválido', async () => {
+    writeSession(null)
+    await expect(
+      authService.requestPasswordReset({ email: DEMO_USER.email }),
+    ).resolves.toBeUndefined()
+    await expect(
+      authService.requestPasswordReset({ email: 'ninguem@x.com' }),
+    ).resolves.toBeUndefined()
+    await expect(authService.requestPasswordReset({ email: 'x@' })).rejects.toMatchObject({
+      status: 400,
+    })
+  })
+})
+
 describe('categoryService', () => {
   it('filtra por tipo, sem a categoria do sistema', async () => {
     const expenses = await categoryService.list({ type: 'SAIDA' })
@@ -110,13 +125,13 @@ describe('categoryService', () => {
 
   it('não deixa repetir nome no mesmo tipo nem alterar as padrão', async () => {
     await expect(
-      categoryService.create({ name: 'lazer', type: 'SAIDA', color: '#6b3f45' }),
+      categoryService.create({ name: 'lazer', type: 'SAIDA', color: '#7d2a42' }),
     ).rejects.toMatchObject({ status: 400, fields: { name: expect.any(String) } })
     await expect(categoryService.remove('cat-lazer')).rejects.toMatchObject({ status: 403 })
   })
 
   it('não exclui categoria em uso e informa quantos itens a usam', async () => {
-    const pets = await categoryService.create({ name: 'Pets', type: 'SAIDA', color: '#6b3f45' })
+    const pets = await categoryService.create({ name: 'Pets', type: 'SAIDA', color: '#7d2a42' })
     await transactionService.create({ ...expense, categoryId: pets.id })
     await expect(categoryService.remove(pets.id)).rejects.toMatchObject({
       status: 409,
