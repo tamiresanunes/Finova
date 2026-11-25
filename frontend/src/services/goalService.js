@@ -1,6 +1,7 @@
 import { GOALS_CATEGORY_ID } from '../mocks/categories.js'
 import { newId } from '../mocks/db.js'
 import { today } from '../utils/date.js'
+import { calcGoalAccumulated } from '../utils/finance/goals.js'
 import { assertValid, mockRequest, notFound, toMoney } from './request.js'
 import { insertTransaction } from './transactionService.js'
 
@@ -9,7 +10,7 @@ import { insertTransaction } from './transactionService.js'
  *   id: string, name: string, targetAmount: number, deadline: string,
  *   createdAt: string, accumulated: number
  * }} Goal  `accumulated` = soma dos aportes, com resgates negativos (RN28.1).
- *   Progresso e status vêm das funções de cálculo (FE06).
+ *   Progresso e status: `calcGoalProgress` e `calcGoalStatus` (utils/finance).
  * @typedef {{
  *   id: string, goalId: string, amount: number, date: string,
  *   source: 'MANUAL' | 'TRANSACAO', transactionId: string | null
@@ -19,11 +20,7 @@ import { insertTransaction } from './transactionService.js'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const accumulatedOf = (data, goalId) =>
-  toMoney(
-    data.contributions
-      .filter((contribution) => contribution.goalId === goalId)
-      .reduce((sum, contribution) => sum + contribution.amount, 0),
-  )
+  calcGoalAccumulated(data.contributions.filter((contribution) => contribution.goalId === goalId))
 
 const withAccumulated = (data, goal) => ({ ...goal, accumulated: accumulatedOf(data, goal.id) })
 

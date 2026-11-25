@@ -30,3 +30,12 @@ export function addMonths(isoDate, months) {
     new Date(lastDay.getFullYear(), lastDay.getMonth(), Math.min(day, lastDay.getDate())),
   )
 }
+
+/** Dias de `from` até `to` (negativo se `to` vem antes). Não sofre com horário de verão. */
+export function diffDays(from, to) {
+  const toUTC = (isoDate) => {
+    const [year, month, day] = isoDate.split('-').map(Number)
+    return Date.UTC(year, month - 1, day)
+  }
+  return Math.round((toUTC(to) - toUTC(from)) / 86_400_000)
+}

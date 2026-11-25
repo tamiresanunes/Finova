@@ -8,7 +8,7 @@ import { insertTransaction } from './transactionService.js'
  *   id: string, type: 'PAGAR' | 'RECEBER', description: string, amount: number,
  *   dueDate: string, categoryId: string, recurring: boolean,
  *   paidAt: string | null, transactionId: string | null
- * }} Bill  Status (Pendente, Vencida, Paga/Recebida) vem das funções de cálculo (FE06).
+ * }} Bill  Status (Pendente, Vencida, Paga/Recebida) vem de `calcBillStatus` (utils/finance).
  * @typedef {{
  *   type: 'PAGAR' | 'RECEBER', description: string, amount: number,
  *   dueDate: string, categoryId: string, recurring?: boolean
