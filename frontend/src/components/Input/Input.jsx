@@ -16,13 +16,14 @@ export default function Input({
   error,
   required,
   hideLabel,
+  labelAction,
   className,
   icon,
   action,
   ...rest
 }) {
   return (
-    <FormField {...{ label, id, hint, error, required, hideLabel, className }}>
+    <FormField {...{ label, id, hint, error, required, hideLabel, labelAction, className }}>
       {(controlProps) => {
         const input = <input type="text" className="field__control" {...controlProps} {...rest} />
         if (!icon && !action) return input

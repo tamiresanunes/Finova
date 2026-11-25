@@ -72,6 +72,7 @@ export default function LoginPage() {
         label="Senha"
         placeholder="Sua senha"
         autoComplete="current-password"
+        labelAction={<Link to={PATHS.recuperarSenha}>Esqueceu a senha?</Link>}
         {...fieldProps('password')}
       />
 
