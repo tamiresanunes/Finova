@@ -2,7 +2,7 @@ import { useId } from 'react'
 import './Card.css'
 
 /**
- * Bloco com fundo branco quente, borda e sombra suave.
+ * Bloco com fundo branco, borda e sombra suave.
  *
  * @param {object} props
  * @param {React.ReactNode} [props.title] Título opcional no topo.

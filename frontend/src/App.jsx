@@ -8,6 +8,7 @@ import DashboardPage from './pages/Dashboard/DashboardPage.jsx'
 import LoginPage from './pages/Login/LoginPage.jsx'
 import MetasPage from './pages/Metas/MetasPage.jsx'
 import NotFoundPage from './pages/NotFound/NotFoundPage.jsx'
+import RecuperarSenhaPage from './pages/RecuperarSenha/RecuperarSenhaPage.jsx'
 import OrcamentoPage from './pages/Orcamento/OrcamentoPage.jsx'
 import RelatoriosPage from './pages/Relatorios/RelatoriosPage.jsx'
 import TransacoesPage from './pages/Transacoes/TransacoesPage.jsx'
@@ -23,6 +24,7 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path={PATHS.login} element={<LoginPage />} />
           <Route path={PATHS.cadastro} element={<CadastroPage />} />
+          <Route path={PATHS.recuperarSenha} element={<RecuperarSenhaPage />} />
         </Route>
       </Route>
 

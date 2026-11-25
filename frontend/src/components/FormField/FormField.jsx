@@ -12,6 +12,7 @@ import './FormField.css'
  * @param {string} [props.error] Mensagem de erro; quando existe, o campo fica inválido.
  * @param {boolean} [props.required]
  * @param {boolean} [props.hideLabel] Esconde o label visualmente (continua para leitores de tela).
+ * @param {React.ReactNode} [props.labelAction] Link ao lado do label (ex.: "Esqueceu a senha?").
  * @param {(controlProps: object) => React.ReactNode} props.children Recebe as props do campo.
  */
 export default function FormField({
@@ -21,6 +22,7 @@ export default function FormField({
   error,
   required,
   hideLabel,
+  labelAction,
   className = '',
   children,
 }) {
@@ -37,17 +39,28 @@ export default function FormField({
     'aria-describedby': describedBy,
   }
 
+  const labelElement = (
+    <label htmlFor={fieldId} className={hideLabel ? 'sr-only' : 'field__label'}>
+      {label}
+      {required && (
+        <span className="field__required" aria-hidden="true">
+          {' '}
+          *
+        </span>
+      )}
+    </label>
+  )
+
   return (
     <div className={`field ${error ? 'field--invalid' : ''} ${className}`.trim()}>
-      <label htmlFor={fieldId} className={hideLabel ? 'sr-only' : 'field__label'}>
-        {label}
-        {required && (
-          <span className="field__required" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        )}
-      </label>
+      {labelAction ? (
+        <div className="field__label-row">
+          {labelElement}
+          {labelAction}
+        </div>
+      ) : (
+        labelElement
+      )}
       {children(controlProps)}
       {hint && !error && (
         <p id={hintId} className="field__hint">

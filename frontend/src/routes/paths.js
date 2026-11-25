@@ -2,6 +2,7 @@
 export const PATHS = {
   login: '/login',
   cadastro: '/cadastro',
+  recuperarSenha: '/recuperar-senha',
   dashboard: '/',
   transacoes: '/transacoes',
   metas: '/metas',

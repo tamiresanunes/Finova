@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background-color: rgb(41 38 39 / 0.45);
+  background-color: var(--color-backdrop);
   animation: modal-fade var(--duration-normal) var(--ease-standard);
 }
 
