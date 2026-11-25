@@ -6,8 +6,8 @@
 
 :root {
   /* ---------- Paleta do PDF ---------- */
-  --color-primary: #6b3f45; /* Vinho ameixa */
-  --color-primary-dark: #452a2f; /* Bordô profundo */
+  --color-primary: #7d2a42; /* Vinho (PDF: #6B3F45, ajustado para ficar menos amarronzado) */
+  --color-primary-dark: #4f1a2b; /* Bordô profundo (PDF: #452A2F) */
   --color-accent: #b8797b; /* Rosé queimado */
   --color-bg: #f7f4ef; /* Marfim */
   --color-bg-secondary: #e9e2d9; /* Areia clara */
@@ -26,8 +26,8 @@
   /* ---------- Cores complementares (não estão no PDF) ---------- */
   --color-border-strong: #8f847f; /* Bordas de campos: contraste ≥ 3:1 */
   --color-on-primary: #fffdf9; /* Texto sobre o vinho */
-  --color-primary-hover: #5a343a;
-  --color-primary-soft: #f1e6e5; /* Fundo suave para itens ativos */
+  --color-primary-hover: #6a2238;
+  --color-primary-soft: #f6e6eb; /* Fundo suave para itens ativos */
 
   /* ---------- Cores semânticas ---------- */
   --color-success: #2e6b4e; /* Receitas, metas em dia, dentro do orçamento */

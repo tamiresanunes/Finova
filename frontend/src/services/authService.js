@@ -66,6 +66,22 @@ export const authService = {
   },
 
   /**
+   * POST /auth/forgot-password — pede o link para criar uma nova senha.
+   * Responde igual exista ou não a conta, para não revelar quais e-mails estão cadastrados.
+   * No mock nenhum e-mail é enviado.
+   * @param {{ email: string }} input
+   * @returns {Promise<void>} 400 se o e-mail for inválido
+   */
+  requestPasswordReset({ email }) {
+    return mockRequest(
+      () => {
+        if (!isValidEmail(email ?? '')) assertValid({ email: 'Informe um e-mail válido.' })
+      },
+      { auth: false },
+    )
+  },
+
+  /**
    * GET /auth/me — usuário da sessão atual.
    * @returns {Promise<User>}
    */

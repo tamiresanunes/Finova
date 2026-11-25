@@ -114,3 +114,15 @@ input[type='date'].field__control {
   right: var(--space-1);
   display: flex;
 }
+
+.field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field__label-row a {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
