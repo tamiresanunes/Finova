@@ -1,0 +1,11 @@
+// As telas acessam os dados só por estes serviços. Na integração (M7) muda só a implementação deles.
+export { ApiError, USE_MOCK } from './request.js'
+export { alertService } from './alertService.js'
+export { authService } from './authService.js'
+export { billService } from './billService.js'
+export { budgetService } from './budgetService.js'
+export { categoryService } from './categoryService.js'
+export { goalService } from './goalService.js'
+export { insightService } from './insightService.js'
+export { reportService } from './reportService.js'
+export { transactionService } from './transactionService.js'

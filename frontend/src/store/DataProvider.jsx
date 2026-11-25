@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useMemo, useReducer } from 'react'
+import { resetMockData } from '../mocks/db.js'
+import { billService, categoryService, goalService, transactionService } from '../services/index.js'
+import { DataContext } from './DataContext.js'
+
+const initialState = {
+  status: 'loading',
+  error: null,
+  categories: [],
+  transactions: [],
+  goals: [],
+  bills: [],
+}
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'loaded':
+      return { ...state, ...action.data, status: 'ready', error: null }
+    case 'failed':
+      // Se os dados já tinham carregado, continuam na tela; quem chamou mostra o erro
+      return state.status === 'ready' ? state : { ...state, status: 'error', error: action.error }
+    default:
+      throw new Error(`Ação desconhecida: ${action.type}`)
+  }
+}
+
+/**
+ * Estado global com os dados do usuário logado (RN01.3 e RN09.1):
+ * qualquer alteração feita por `mutate` aparece na hora em todas as telas.
+ */
+export default function DataProvider({ children }) {
+  const [state, dispatch] = useReducer(reducer, initialState)
+
+  const reload = useCallback(async () => {
+    try {
+      const [categories, transactions, goals, bills] = await Promise.all([
+        categoryService.list(),
+        transactionService.list({ pageSize: 0 }),
+        goalService.list(),
+        billService.list(),
+      ])
+      dispatch({
+        type: 'loaded',
+        data: { categories, transactions: transactions.items, goals, bills },
+      })
+    } catch (error) {
+      dispatch({ type: 'failed', error })
+      throw error
+    }
+  }, [])
+
+  useEffect(() => {
+    reload().catch(() => {})
+  }, [reload])
+
+  const mutate = useCallback(
+    async (operation) => {
+      const result = await operation()
+      await reload().catch(() => {})
+      return result
+    },
+    [reload],
+  )
+
+  const resetData = useCallback(
+    () =>
+      mutate(async () => {
+        resetMockData()
+      }),
+    [mutate],
+  )
+
+  const value = useMemo(
+    () => ({ ...state, reload, mutate, resetData }),
+    [state, reload, mutate, resetData],
+  )
+
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+}

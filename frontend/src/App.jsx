@@ -14,6 +14,7 @@ import TransacoesPage from './pages/Transacoes/TransacoesPage.jsx'
 import { PATHS } from './routes/paths.js'
 import PrivateRoute from './routes/PrivateRoute.jsx'
 import PublicOnlyRoute from './routes/PublicOnlyRoute.jsx'
+import DataProvider from './store/DataProvider.jsx'
 
 export default function App() {
   return (
@@ -26,7 +27,13 @@ export default function App() {
       </Route>
 
       <Route element={<PrivateRoute />}>
-        <Route element={<AppLayout />}>
+        <Route
+          element={
+            <DataProvider>
+              <AppLayout />
+            </DataProvider>
+          }
+        >
           <Route path={PATHS.dashboard} element={<DashboardPage />} />
           <Route path={PATHS.transacoes} element={<TransacoesPage />} />
           <Route path={PATHS.metas} element={<MetasPage />} />

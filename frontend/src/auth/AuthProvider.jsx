@@ -1,25 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AuthContext } from './AuthContext.js'
-
-const STORAGE_KEY = 'finova:session'
-
-function readSession() {
-  try {
-    const session = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return session?.user && session?.token ? session : null
-  } catch {
-    return null
-  }
-}
-
-function writeSession(session) {
-  try {
-    if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Sem acesso ao armazenamento (ex.: navegação privada): a sessão vale só nesta aba
-  }
-}
+import { readSession, writeSession } from './session.js'
 
 /**
  * Guarda a sessão do usuário e a mantém ao recarregar a página.
