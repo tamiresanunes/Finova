@@ -1,0 +1,71 @@
+.transaction-form {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.transaction-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+
+.transaction-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ---------- Escolha do tipo: Despesa ou Receita ---------- */
+.type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.type-toggle__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+/* O radio fica invisível sobre o botão: continua acessível pelo teclado e leitores de tela */
+.type-toggle__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.type-toggle__option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.type-toggle__option--SAIDA:has(input:checked) {
+  background-color: var(--color-danger);
+  color: var(--color-on-primary);
+}
+
+.type-toggle__option--ENTRADA:has(input:checked) {
+  background-color: var(--color-success);
+  color: var(--color-on-primary);
+}
+
+.type-toggle:disabled .type-toggle__option {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
