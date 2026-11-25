@@ -1,0 +1,194 @@
+.app-layout {
+  --sidebar-current-width: var(--sidebar-width);
+  min-height: 100vh;
+}
+
+.app-layout[data-collapsed] {
+  --sidebar-current-width: var(--sidebar-collapsed-width);
+}
+
+/* ---------- Link "Pular para o conteúdo" (aparece só com o teclado) ---------- */
+.app-layout__skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-semibold);
+  transform: translateY(-200%);
+}
+
+.app-layout__skip-link:focus-visible {
+  transform: none;
+  color: var(--color-on-primary);
+}
+
+/* ---------- Menu lateral ---------- */
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--z-sticky);
+  width: var(--sidebar-current-width);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-3);
+  background-color: var(--color-card);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  transition: width var(--duration-normal) var(--ease-standard);
+}
+
+.sidebar__brand {
+  display: flex;
+  padding: var(--space-1) var(--space-2);
+  text-decoration: none;
+}
+
+.sidebar__nav {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+
+.sidebar__section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sidebar__section-title {
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.sidebar__list {
+  display: grid;
+  gap: 2px;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar__link .icon {
+  flex-shrink: 0;
+}
+
+.sidebar__link:hover {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.sidebar__link:focus-visible {
+  border-radius: var(--radius-md);
+}
+
+.sidebar__link.active {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar__signout {
+  color: var(--color-text-secondary);
+}
+
+/* Recolhido: só ícones, centralizados */
+.app-layout[data-collapsed]:not([data-drawer-open]) .sidebar__brand,
+.app-layout[data-collapsed]:not([data-drawer-open]) .sidebar__link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- Área principal ---------- */
+.app-layout__main {
+  min-height: 100vh;
+  margin-left: var(--sidebar-current-width);
+  display: flex;
+  flex-direction: column;
+  transition: margin-left var(--duration-normal) var(--ease-standard);
+}
+
+.app-layout__topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 var(--page-gutter);
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-layout__content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-gutter) var(--space-12);
+}
+
+.app-layout__content:focus {
+  outline: none;
+}
+
+/* ---------- Tablet e celular: menu em gaveta ---------- */
+@media (max-width: 1023px) {
+  /* A gaveta abre sempre com a largura total, mesmo se o menu estiver recolhido no computador */
+  .app-layout,
+  .app-layout[data-collapsed] {
+    --sidebar-current-width: var(--sidebar-width);
+  }
+
+  .sidebar {
+    z-index: var(--z-modal);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-normal) var(--ease-standard),
+      visibility var(--duration-normal);
+  }
+
+  .app-layout[data-drawer-open] .sidebar {
+    transform: none;
+    visibility: visible;
+  }
+
+  .app-layout__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background-color: var(--color-backdrop);
+  }
+
+  .app-layout__main {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .app-layout__main {
+    transition: none;
+  }
+}

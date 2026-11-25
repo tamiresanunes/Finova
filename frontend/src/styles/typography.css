@@ -1,0 +1,145 @@
+/*
+ * Estilos de texto do Finova — um para cada linha da tabela de tipografia do PDF.
+ * Use a classe no elemento semântico certo, por exemplo: <h1 className="text-page-title">.
+ */
+
+/* Newsreader 40 px Medium — saldo total e principais valores do dashboard */
+.text-display {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Newsreader 32 px Medium — "Visão geral", "Transações", "Metas" */
+.text-page-title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  letter-spacing: -0.01em;
+}
+
+/* Newsreader 24 px Medium — seções e títulos de blocos */
+.text-section-title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-section-title);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+/* Plus Jakarta Sans 18 px SemiBold — subtítulos e apoio importante */
+.text-subtitle {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-subtitle);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+/* Plus Jakarta Sans 16 px SemiBold — títulos de cards, gráficos e componentes */
+.text-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+/* Plus Jakarta Sans 14 px Regular — textos gerais */
+.text-body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+}
+
+/* Plus Jakarta Sans 13 px Regular — datas e descrições menores */
+.text-body-secondary {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+/* Plus Jakarta Sans 12 px SemiBold — labels de campos, filtros e indicadores */
+.text-label {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  letter-spacing: 0.01em;
+}
+
+/* Plus Jakarta Sans 14 px SemiBold — botões e ações */
+.text-button {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+/* Plus Jakarta Sans 14 px Regular — dados de tabelas */
+.text-table {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-table);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plus Jakarta Sans 12 px SemiBold — nomes das colunas */
+.text-table-header {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-table-header);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* Plus Jakarta Sans 20 px Bold — valores de cards menores (receitas, despesas) */
+.text-value {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-value);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plus Jakarta Sans 11 px Regular — observações e metadados */
+.text-caption {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Utilitários de cor de texto ---------- */
+.text-secondary {
+  color: var(--color-text-secondary);
+}
+
+.text-income {
+  color: var(--color-success);
+}
+
+.text-expense {
+  color: var(--color-danger);
+}
+
+/* Esconde visualmente, mas mantém para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

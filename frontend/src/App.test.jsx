@@ -1,0 +1,147 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
+import App from './App.jsx'
+import AuthProvider from './auth/AuthProvider.jsx'
+
+const SESSION_KEY = 'finova:session'
+const session = {
+  user: { id: '1', name: 'Ana Souza', email: 'ana@exemplo.com' },
+  token: 'mock',
+}
+
+function renderApp(path, { loggedIn = false } = {}) {
+  if (loggedIn) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => {
+  localStorage.clear()
+})
+
+describe('rotas protegidas', () => {
+  it.each([
+    '/',
+    '/transacoes',
+    '/metas',
+    '/orcamento',
+    '/contas',
+    '/relatorios',
+    '/configuracoes/categorias',
+  ])('sem login, %s manda para o login', (path) => {
+    renderApp(path)
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+  })
+
+  it('com login, abre a página pedida dentro do layout', () => {
+    renderApp('/metas', { loggedIn: true })
+    expect(screen.getByRole('heading', { level: 1, name: 'Metas' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+  })
+
+  it('logado, quem abre /login ou /cadastro vai para o Dashboard', () => {
+    renderApp('/cadastro', { loggedIn: true })
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeInTheDocument()
+  })
+
+  it('ignora sessão salva com formato inválido', () => {
+    localStorage.setItem(SESSION_KEY, '{quebrado')
+    renderApp('/')
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+  })
+})
+
+describe('menu lateral', () => {
+  it('mostra todos os itens e destaca a página atual', () => {
+    renderApp('/transacoes', { loggedIn: true })
+    const menu = screen.getByRole('navigation')
+    const labels = within(menu)
+      .getAllByRole('link')
+      .map((link) => link.textContent)
+    expect(labels).toEqual([
+      'Dashboard',
+      'Transações',
+      'Metas',
+      'Orçamento',
+      'Contas',
+      'Relatórios',
+      'Configurações',
+    ])
+    expect(within(menu).getByRole('link', { name: 'Transações' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(menu).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute(
+      'aria-current',
+    )
+  })
+
+  it('navega ao clicar num item', async () => {
+    renderApp('/', { loggedIn: true })
+    await userEvent.click(screen.getByRole('link', { name: 'Relatórios' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Relatórios' })).toBeInTheDocument()
+  })
+
+  it('recolhe e expande pelo botão da barra superior, lembrando a escolha', async () => {
+    const { unmount } = renderApp('/', { loggedIn: true })
+    const toggle = screen.getByRole('button', { name: 'Recolher menu' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    // Recolhido, os nomes continuam acessíveis
+    expect(screen.getByRole('link', { name: 'Metas' })).toBeInTheDocument()
+
+    unmount()
+    renderApp('/', { loggedIn: true })
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeInTheDocument()
+  })
+
+  it('"Sair" encerra a sessão e volta ao login', async () => {
+    renderApp('/metas', { loggedIn: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+  })
+})
+
+describe('sessão', () => {
+  it('continua ativa ao recarregar a página', () => {
+    const { unmount } = renderApp('/', { loggedIn: true })
+    unmount()
+    renderApp('/contas')
+    expect(screen.getByRole('heading', { level: 1, name: 'Contas' })).toBeInTheDocument()
+  })
+})
+
+describe('página 404', () => {
+  it('aparece para endereços desconhecidos, com link para o Dashboard', () => {
+    renderApp('/nao-existe', { loggedIn: true })
+    expect(screen.getByRole('heading', { name: 'Página não encontrada' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voltar para o Dashboard' })).toHaveAttribute(
+      'href',
+      '/',
+    )
+  })
+})
+
+describe('telas de entrada', () => {
+  it('login e cadastro têm links entre si', async () => {
+    renderApp('/login')
+    await userEvent.click(screen.getByRole('link', { name: 'Criar conta' }))
+    expect(screen.getByRole('heading', { name: 'Crie sua conta' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Entrar' }))
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+  })
+})

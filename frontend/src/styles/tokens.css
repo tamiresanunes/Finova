@@ -1,0 +1,146 @@
+/*
+ * Design tokens do Finova
+ * Cores: paleta índigo (escolhida em 25/11/2026 no lugar do vinho do PDF).
+ * Tipografia: tabela do documento de requisitos.
+ * Todas as telas e componentes devem usar estas variáveis, nunca valores soltos.
+ */
+
+:root {
+  /* ---------- Paleta principal (índigo) ---------- */
+  --color-primary: #4f46e5; /* Índigo */
+  --color-primary-dark: #312e81; /* Índigo profundo */
+  --color-accent: #6366f1; /* Índigo claro: ícones, texto grande e decoração */
+  --color-bg: #fafaff; /* Fundo das páginas */
+  --color-bg-secondary: #f1f1f7; /* Áreas de apoio, campos desabilitados */
+  --color-card: #ffffff;
+  --color-text: #18181b; /* Grafite */
+  --color-text-secondary: #52525b; /* Cinza */
+  --color-border: #e4e4e7;
+
+  /*
+   * Regras de contraste (WCAG AA), verificadas em tokens.test.js:
+   * - Accent só em texto grande (≥ 24 px), ícones e elementos decorativos.
+   * - --color-border é decorativa (divisórias, cards). Campos de formulário usam --color-border-strong.
+   */
+
+  /* ---------- Cores complementares ---------- */
+  --color-border-strong: #85858f; /* Bordas de campos: contraste ≥ 3:1 */
+  --color-on-primary: #ffffff; /* Texto sobre o índigo */
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #e0e7ff; /* Lilás: fundo suave para itens ativos */
+
+  /* ---------- Cores semânticas ---------- */
+  --color-success: #047857; /* Receitas, metas em dia, dentro do orçamento */
+  --color-success-soft: #d1fae5;
+  --color-danger: #b91c1c; /* Despesas, alertas críticos, orçamento estourado */
+  --color-danger-soft: #fee2e2;
+  --color-danger-hover: #991b1b;
+  --color-warning: #92400e; /* Alertas de atenção, perto do limite */
+  --color-warning-soft: #fef3c7;
+  --color-info: #0369a1; /* Mensagens informativas, insights */
+  --color-info-soft: #e0f2fe;
+
+  /* ---------- Famílias tipográficas ---------- */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans:
+    'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* ---------- Pesos ---------- */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ---------- Tamanhos (tabela de tipografia do PDF) ---------- */
+  --font-size-display: 40px; /* Saldo total e valores principais */
+  --font-size-page-title: 32px; /* "Visão geral", "Transações", "Metas" */
+  --font-size-section-title: 24px; /* Seções e títulos de blocos */
+  --font-size-subtitle: 18px;
+  --font-size-card-title: 16px;
+  --font-size-body: 14px;
+  --font-size-body-secondary: 13px;
+  --font-size-label: 12px;
+  --font-size-button: 14px;
+  --font-size-table: 14px;
+  --font-size-table-header: 12px;
+  --font-size-value: 20px; /* Receitas e despesas em cards menores */
+  --font-size-caption: 11px;
+
+  /* ---------- Alturas de linha ---------- */
+  --line-height-tight: 1.15;
+  --line-height-heading: 1.25;
+  --line-height-body: 1.5;
+
+  /* ---------- Espaçamento (base 4 px) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Bordas arredondadas ---------- */
+  --radius-sm: 6px; /* Badges, campos pequenos */
+  --radius-md: 10px; /* Botões e campos */
+  --radius-lg: 16px; /* Cards */
+  --radius-xl: 24px; /* Modais */
+  --radius-full: 9999px; /* Pílulas e avatares */
+
+  /* ---------- Sombras (baseadas no grafite) ---------- */
+  --shadow-sm: 0 1px 2px rgb(24 24 27 / 0.06);
+  --shadow-md: 0 2px 4px rgb(24 24 27 / 0.04), 0 4px 12px rgb(24 24 27 / 0.06);
+  --shadow-lg: 0 8px 24px rgb(24 24 27 / 0.1), 0 2px 6px rgb(24 24 27 / 0.05);
+  --color-backdrop: rgb(24 24 27 / 0.45); /* Fundo escurecido atrás de modais e do menu */
+
+  /* ---------- Foco ---------- */
+  --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-primary);
+
+  /* ---------- Movimento ---------- */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Camadas ---------- */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* ---------- Layout ---------- */
+  --content-max-width: 1200px;
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 64px;
+  --header-height: 64px;
+  --page-gutter: var(--space-4);
+
+  /*
+   * Breakpoints (variáveis CSS não funcionam em @media; use os valores):
+   *   celular ≥ 360px · tablet ≥ 768px · notebook ≥ 1024px · desktop ≥ 1440px
+   */
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-gutter: var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}
