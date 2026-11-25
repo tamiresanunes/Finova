@@ -1,13 +1,12 @@
 import { emptyUserData } from '../mocks/seed.js'
 import { newId } from '../mocks/db.js'
+import { MIN_PASSWORD_LENGTH, isValidEmail } from '../utils/validation.js'
 import { ApiError, assertValid, mockRequest, mockToken } from './request.js'
 
 /**
  * @typedef {{ id: string, name: string, email: string }} User
  * @typedef {{ user: User, token: string }} Session
  */
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const publicUser = ({ id, name, email }) => ({ id, name, email })
 const sessionOf = (user) => ({ user: publicUser(user), token: mockToken(user.id) })
@@ -26,8 +25,10 @@ export const authService = {
         const password = input.password ?? ''
         const fields = {}
         if (!name) fields.name = 'Informe seu nome.'
-        if (!EMAIL_PATTERN.test(email)) fields.email = 'Informe um e-mail válido.'
-        if (password.length < 8) fields.password = 'A senha precisa ter pelo menos 8 caracteres.'
+        if (!isValidEmail(email)) fields.email = 'Informe um e-mail válido.'
+        if (password.length < MIN_PASSWORD_LENGTH) {
+          fields.password = `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`
+        }
         assertValid(fields)
 
         if (db.users.some((user) => user.email === email)) {

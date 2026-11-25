@@ -37,7 +37,7 @@ describe('rotas protegidas', () => {
     '/configuracoes/categorias',
   ])('sem login, %s manda para o login', (path) => {
     renderApp(path)
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
   })
 
   it('com login, abre a página pedida dentro do layout', () => {
@@ -54,7 +54,7 @@ describe('rotas protegidas', () => {
   it('ignora sessão salva com formato inválido', () => {
     localStorage.setItem(SESSION_KEY, '{quebrado')
     renderApp('/')
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
   })
 })
 
@@ -111,7 +111,7 @@ describe('menu lateral', () => {
   it('"Sair" encerra a sessão e volta ao login', async () => {
     renderApp('/metas', { loggedIn: true })
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
     expect(localStorage.getItem(SESSION_KEY)).toBeNull()
   })
 })
@@ -140,8 +140,8 @@ describe('telas de entrada', () => {
   it('login e cadastro têm links entre si', async () => {
     renderApp('/login')
     await userEvent.click(screen.getByRole('link', { name: 'Criar conta' }))
-    expect(screen.getByRole('heading', { name: 'Criar conta' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Crie sua conta' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Entrar' }))
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
   })
 })

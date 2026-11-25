@@ -86,3 +86,31 @@ input[type='date'].field__control {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* Campo com ícone à esquerda e/ou botão à direita */
+.field__wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field__icon {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.field__wrapper--icon .field__control {
+  padding-left: var(--space-10);
+}
+
+.field__wrapper--action .field__control {
+  padding-right: var(--space-10);
+}
+
+.field__action {
+  position: absolute;
+  right: var(--space-1);
+  display: flex;
+}

@@ -1,19 +1,150 @@
 .auth-layout {
   min-height: 100vh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* ---------- Painel da marca ---------- */
+.auth-layout__brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-10) var(--space-8);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.auth-layout__pitch {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 440px;
+}
+
+.auth-layout__headline {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  letter-spacing: -0.01em;
+}
+
+.auth-layout__lead {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  opacity: 0.88;
+}
+
+.auth-layout__highlights {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-body);
+}
+
+.auth-layout__highlights li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.auth-layout__highlight-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background-color: rgb(255 253 249 / 0.14);
+}
+
+.auth-layout__footer {
+  font-size: var(--font-size-label);
+  opacity: 0.8;
+}
+
+/* ---------- Formulário ---------- */
+.auth-layout__main {
+  display: grid;
   place-content: center;
   justify-items: center;
   gap: var(--space-6);
   padding: var(--space-8) var(--page-gutter);
+  background-color: var(--color-bg);
+}
+
+.auth-layout__mobile-logo {
+  display: none;
 }
 
 .auth-layout__card {
-  width: min(420px, calc(100vw - 2 * var(--page-gutter)));
-  display: grid;
-  gap: var(--space-6);
+  width: min(400px, calc(100vw - 2 * var(--page-gutter)));
   padding: var(--space-8) var(--space-6);
   background-color: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
+}
+
+/* ---------- Tablet e celular: só o formulário, com a marca em cima ---------- */
+@media (max-width: 899px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-layout__brand {
+    display: none;
+  }
+
+  .auth-layout__mobile-logo {
+    display: block;
+  }
+}
+
+/* ---------- Formulários de login e cadastro ---------- */
+.auth-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.auth-form__header {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.auth-form__title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-section-title);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.auth-form__subtitle {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.auth-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.auth-form button[type='submit'] {
+  margin-top: var(--space-2);
+}
+
+.auth-form__switch {
+  text-align: center;
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.auth-form__switch a {
+  font-weight: var(--font-weight-semibold);
 }
