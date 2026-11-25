@@ -1,0 +1,25 @@
+.transactions__category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.transactions__category-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
+
+.transactions__delete {
+  color: var(--color-danger);
+}
+
+.transactions__delete:hover:not(:disabled) {
+  background-color: var(--color-danger-soft);
+}
+
+.transactions__loading {
+  display: grid;
+  gap: var(--space-2);
+}
