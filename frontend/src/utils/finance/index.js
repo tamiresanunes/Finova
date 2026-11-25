@@ -1,0 +1,17 @@
+// Regras de cálculo do Finova. Funções puras: recebem os dados (e a data de hoje, quando precisam)
+// e não alteram nada. O backend vai usar as mesmas regras.
+export { BILL_STATUS, calcBillStatus } from './bills.js'
+export { BUDGET_STATUS, calcBudgetUsage } from './budget.js'
+export {
+  GOAL_STATUS,
+  calcGoalAccumulated,
+  calcGoalExpectedProgress,
+  calcGoalProgress,
+  calcGoalStatus,
+} from './goals.js'
+export {
+  calcBalance,
+  calcBalanceEvolution,
+  calcExpensesByCategory,
+  calcMonthTotals,
+} from './transactions.js'

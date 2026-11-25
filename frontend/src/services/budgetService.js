@@ -4,7 +4,7 @@ import { assertValid, mockRequest, notFound, toMoney } from './request.js'
 
 /**
  * @typedef {{ id: string, categoryId: string, month: string, limit: number }} Budget
- *   `month` em "AAAA-MM". Gasto, % e status vêm das funções de cálculo (FE06/FE19).
+ *   `month` em "AAAA-MM". Gasto, % e status vêm de `calcBudgetUsage` (utils/finance).
  */
 
 const MONTH = /^\d{4}-\d{2}$/
