@@ -16,6 +16,7 @@ import { PATHS } from './routes/paths.js'
 import PrivateRoute from './routes/PrivateRoute.jsx'
 import PublicOnlyRoute from './routes/PublicOnlyRoute.jsx'
 import DataProvider from './store/DataProvider.jsx'
+import TransactionFormProvider from './transactions/TransactionFormProvider.jsx'
 
 export default function App() {
   return (
@@ -32,7 +33,9 @@ export default function App() {
         <Route
           element={
             <DataProvider>
-              <AppLayout />
+              <TransactionFormProvider>
+                <AppLayout />
+              </TransactionFormProvider>
             </DataProvider>
           }
         >

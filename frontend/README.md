@@ -48,6 +48,7 @@ src/
 ├── store/           # Estado global com os dados do usuário (DataProvider, useData)
 ├── styles/          # Tokens de cores e tipografia, reset e estilos globais
 ├── test/            # Configuração dos testes
+├── transactions/    # Formulário de transação, aberto de qualquer tela (useTransactionForm)
 └── utils/           # Funções de apoio (formatação de valores e datas)
 ```
 
