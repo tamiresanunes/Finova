@@ -1,0 +1,84 @@
+/* Em telas pequenas a tabela rola na horizontal dentro do bloco (a versão em cards vem na FE29) */
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.table {
+  width: 100%;
+  font-size: var(--font-size-table);
+  font-variant-numeric: tabular-nums;
+}
+
+.table__th {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-table-header);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.table__td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.table__row:last-child .table__td {
+  border-bottom: none;
+}
+
+.table__row:hover .table__td {
+  background-color: var(--color-bg);
+}
+
+.table__cell--left {
+  text-align: left;
+}
+
+.table__cell--right {
+  text-align: right;
+}
+
+.table__cell--center {
+  text-align: center;
+}
+
+.table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.table__sort:hover,
+.table__sort--active {
+  color: var(--color-primary);
+}
+
+.table__cell--right .table__sort {
+  flex-direction: row-reverse;
+}
+
+.table__empty {
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Agrupa botões de ação numa célula */
+.table__actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
