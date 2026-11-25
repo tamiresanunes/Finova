@@ -39,3 +39,11 @@ export function diffDays(from, to) {
   }
   return Math.round((toUTC(to) - toUTC(from)) / 86_400_000)
 }
+
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
+
+/** "2026-11" → "novembro de 2026". */
+export function formatMonth(month) {
+  const [year, monthNumber] = month.split('-').map(Number)
+  return monthFormatter.format(new Date(year, monthNumber - 1, 1))
+}
