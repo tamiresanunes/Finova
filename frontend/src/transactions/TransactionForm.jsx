@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import Button from '../components/Button/Button.jsx'
 import DateInput from '../components/DateInput/DateInput.jsx'
+import Icon from '../components/Icon/Icon.jsx'
 import Input from '../components/Input/Input.jsx'
 import Modal from '../components/Modal/Modal.jsx'
 import MoneyInput from '../components/MoneyInput/MoneyInput.jsx'
@@ -40,10 +41,10 @@ function validate({ description, amount, date, categoryId }) {
  * Transações de aporte ou resgate de meta só mudam valor, data e descrição:
  * tipo e categoria vêm da meta.
  *
- * @param {{ transaction: object | null, onClose: () => void }} props
- *   `transaction` null = nova transação
+ * @param {{ transaction: object | null, onClose: () => void, onDelete: () => void }} props
+ *   `transaction` null = nova transação; `onDelete` pede a confirmação de exclusão (só na edição)
  */
-export default function TransactionForm({ transaction, onClose }) {
+export default function TransactionForm({ transaction, onClose, onDelete }) {
   const { categories, mutate } = useData()
   const toast = useToast()
   const descriptionRef = useRef(null)
@@ -190,6 +191,18 @@ export default function TransactionForm({ transaction, onClose }) {
         <Button type="submit" fullWidth loading={saving}>
           {isEdit ? 'Salvar alterações' : 'Adicionar'}
         </Button>
+        {isEdit && (
+          <Button
+            variant="ghost"
+            fullWidth
+            className="transaction-form__delete"
+            icon={<Icon name="trash" size={16} />}
+            disabled={saving}
+            onClick={onDelete}
+          >
+            Excluir transação
+          </Button>
+        )}
       </form>
     </Modal>
   )

@@ -1,0 +1,36 @@
+/* Confirmação de exclusão de transação */
+.delete-transaction__summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-secondary);
+}
+
+.delete-transaction__summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.delete-transaction__summary dt {
+  color: var(--color-text-secondary);
+}
+
+.delete-transaction__summary dd {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.delete-transaction__warning {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
