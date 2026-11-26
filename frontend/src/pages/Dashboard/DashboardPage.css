@@ -53,6 +53,11 @@
   color: var(--color-danger);
 }
 
+.summary-card__icon--warning {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
 .summary-card__note {
   font-size: var(--font-size-body-secondary);
   color: var(--color-text-secondary);
@@ -65,7 +70,13 @@
 /* Em telas largas o card do saldo fica mais largo, para ficar em destaque */
 @media (min-width: 900px) {
   .summary-cards {
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .summary-cards {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
   }
 }
 
@@ -87,7 +98,7 @@
   gap: var(--space-3);
 }
 
-.balance-chart {
+.dashboard-chart {
   margin: 0;
   min-width: 0;
 }
@@ -133,13 +144,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dashboard__charts {
+.dashboard__row {
   display: grid;
   gap: var(--space-4);
 }
 
 @media (min-width: 1100px) {
-  .dashboard__charts {
+  .dashboard__row {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
 }
@@ -206,4 +217,165 @@
   font-weight: var(--font-weight-semibold);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Últimas transações ---------- */
+.recent-list,
+.goals-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-list__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recent-list__item:last-child {
+  border-bottom: none;
+}
+
+.recent-list__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.recent-list__text {
+  display: grid;
+  min-width: 0;
+}
+
+.recent-list__description {
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-list__meta {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.recent-list__value {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Metas ---------- */
+.goals-list {
+  gap: var(--space-5);
+}
+
+.goals-list__item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.goals-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.goals-list__name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.goals-list__amounts {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard__column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Linha com os dois gráficos e os alertas */
+@media (min-width: 900px) {
+  .dashboard__row--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard__row--three > .alerts-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1300px) {
+  .dashboard__row--three {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+
+  .dashboard__row--three > .alerts-card {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Alertas ---------- */
+.alerts-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body-secondary);
+}
+
+.alert-item .icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.alert-item strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.alert-item--critical {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.alert-item--warning {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.alert-item--ok {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.alert-item a {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.alerts-more {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
 }

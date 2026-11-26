@@ -114,8 +114,10 @@ describe('tabela de transações', () => {
     const user = renderPage()
 
     expect(await screen.findByText('Nenhuma transação ainda')).toBeInTheDocument()
+    // Um botão no topo da página e outro na mensagem de lista vazia
     const buttons = screen.getAllByRole('button', { name: 'Nova transação' })
-    await user.click(buttons[buttons.length - 1])
+    expect(buttons).toHaveLength(2)
+    await user.click(buttons[1])
     expect(screen.getByRole('dialog', { name: 'Nova transação' })).toBeInTheDocument()
   })
 })
@@ -212,5 +214,21 @@ describe('filtros, busca e ordenação', () => {
     expect(url().get('q')).toBeNull()
     expect(url().get('ordem')).toBe('valor') // a ordenação continua
     expect(screen.getByRole('searchbox', { name: 'Buscar transação' })).toHaveValue('')
+  })
+})
+
+describe('totais acima dos filtros', () => {
+  it('mostram receitas, despesas e saldo das transações listadas, seguindo os filtros', async () => {
+    renderAt('/transacoes?tipo=ENTRADA')
+    await bodyRows()
+    const totals = screen.getByRole('region', { name: 'Totais das transações filtradas' })
+
+    expect(
+      within(totals).getByRole('heading', { name: 'Total de despesas' }).nextSibling,
+    ).toHaveTextContent(/R\$\s0,00/)
+    const income = within(totals).getByRole('heading', { name: 'Total de receitas' }).nextSibling
+    const balance = within(totals).getByRole('heading', { name: 'Saldo' }).nextSibling
+    expect(income.textContent).toBe(balance.textContent)
+    expect(totals).toHaveTextContent('Considerando os filtros aplicados')
   })
 })

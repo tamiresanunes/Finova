@@ -16,6 +16,7 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { addMonths, formatMonth } from '../../utils/date.js'
 import { calcBalanceEvolution } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
+import { compactNumber, formatShortMonth } from './chartFormat.js'
 
 const PERIOD_OPTIONS = [
   { value: '3', label: '3 meses' },
@@ -26,16 +27,6 @@ const PERIOD_OPTIONS = [
 
 const CHART_HEIGHT = 260
 const shiftMonth = (month, delta) => addMonths(`${month}-01`, delta).slice(0, 7)
-
-const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' })
-/** "2026-11" → "nov/26" */
-function formatShortMonth(month) {
-  const [year, monthNumber] = month.split('-').map(Number)
-  const name = shortMonth.format(new Date(year, monthNumber - 1, 1)).replace('.', '')
-  return `${name}/${String(year).slice(2)}`
-}
-
-const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 
 function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
@@ -99,7 +90,7 @@ export default function BalanceChart({ transactions, month, loading }) {
     const last = data[data.length - 1]
     content = (
       <figure
-        className="balance-chart"
+        className="dashboard-chart"
         aria-label={`Saldo foi de ${formatCurrency(first.balance)} em ${formatMonth(first.month)} para ${formatCurrency(last.balance)} em ${formatMonth(last.month)}`}
       >
         <ResponsiveContainer
@@ -123,7 +114,7 @@ export default function BalanceChart({ transactions, month, loading }) {
               tickLine={false}
             />
             <YAxis
-              tickFormatter={(value) => compact.format(value)}
+              tickFormatter={compactNumber}
               tick={{ fill: 'var(--color-text-secondary)', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
