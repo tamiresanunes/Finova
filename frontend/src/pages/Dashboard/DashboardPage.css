@@ -132,3 +132,78 @@
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+
+.dashboard__charts {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 1100px) {
+  .dashboard__charts {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- Gastos por categoria ---------- */
+.expenses-chart {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+}
+
+.expenses-chart__donut {
+  position: relative;
+}
+
+.expenses-chart__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.expenses-chart__center span {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
+.expenses-chart__center strong {
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.expenses-chart__legend {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-body-secondary);
+}
+
+.expenses-chart__legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto 44px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.expenses-chart__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.expenses-chart__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.expenses-chart__percent {
+  font-weight: var(--font-weight-semibold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
