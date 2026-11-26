@@ -10,9 +10,10 @@
   --color-primary: #4f46e5; /* Índigo */
   --color-primary-dark: #312e81; /* Índigo profundo */
   --color-accent: #6366f1; /* Índigo claro: ícones, texto grande e decoração */
-  --color-bg: #eceef5; /* Fundo das páginas: um pouco mais escuro que os cards, para destacá-los */
-  --color-bg-secondary: #e2e5ee; /* Áreas de apoio, trilhas de barras, campos desabilitados */
-  --color-card: #ffffff;
+  --color-bg: #f2f3f8; /* Fundo das páginas: um pouco mais escuro que os cards, para destacá-los */
+  --color-bg-secondary: #e6e8f0; /* Áreas de apoio, trilhas de barras, campos desabilitados */
+  --color-card: #ffffff; /* Cards e menu lateral */
+  --color-header: #f9fafc; /* Barra do topo: entre o menu (branco) e o fundo */
   --color-text: #18181b; /* Grafite */
   --color-text-secondary: #52525b; /* Cinza */
   --color-border: #e4e4e7;
