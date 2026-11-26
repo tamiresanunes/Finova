@@ -1,11 +1,16 @@
+import { lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth.js'
 import MonthSelector from '../../components/MonthSelector/MonthSelector.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
+import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useData } from '../../store/useData.js'
 import { monthOf, today } from '../../utils/date.js'
 import SummaryCards from './SummaryCards.jsx'
 import './DashboardPage.css'
+
+// O Recharts é pesado: só é baixado quando o Dashboard abre
+const BalanceChart = lazy(() => import('./BalanceChart.jsx'))
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const monthName = (month) =>
@@ -32,7 +37,12 @@ export default function DashboardPage() {
         subtitle={`Aqui está o resumo do seu mês de ${monthName(month)}`}
         actions={<MonthSelector value={month} onChange={changeMonth} />}
       />
-      <SummaryCards transactions={transactions} month={month} loading={status === 'loading'} />
+      <div className="dashboard">
+        <SummaryCards transactions={transactions} month={month} loading={status === 'loading'} />
+        <Suspense fallback={<Skeleton variant="rect" height={340} />}>
+          <BalanceChart transactions={transactions} month={month} loading={status === 'loading'} />
+        </Suspense>
+      </div>
     </>
   )
 }
