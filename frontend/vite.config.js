@@ -9,5 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     css: false,
+    // Telas com gráficos carregam o Recharts no jsdom; 5 s (o padrão) é pouco com todos os testes em paralelo
+    testTimeout: 15000,
   },
 })

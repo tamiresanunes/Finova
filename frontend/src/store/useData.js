@@ -11,6 +11,7 @@ import { DataContext } from './DataContext.js'
  *   transactions: import('../services/transactionService.js').Transaction[],
  *   goals: import('../services/goalService.js').Goal[],
  *   bills: import('../services/billService.js').Bill[],
+ *   budgets: import('../services/budgetService.js').Budget[],  limites do mês atual
  *   reload: () => Promise<void>,
  *   mutate: <T>(operation: () => Promise<T>) => Promise<T>,
  *   resetData: () => Promise<void>,
