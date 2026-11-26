@@ -1,7 +1,12 @@
 import Icon from '../../components/Icon/Icon.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { addMonths } from '../../utils/date.js'
-import { calcBalance, calcMonthTotals } from '../../utils/finance/index.js'
+import {
+  GOAL_STATUS,
+  calcBalance,
+  calcGoalStatus,
+  calcMonthTotals,
+} from '../../utils/finance/index.js'
 import { formatCurrency, formatPercent } from '../../utils/format.js'
 
 /** Variação em relação ao mês anterior; null quando o mês anterior não tem valor. */
@@ -39,15 +44,24 @@ function SummaryCard({ label, icon, tone, children }) {
   )
 }
 
+/** Progresso somado das metas ativas: quanto já foi guardado de tudo o que falta juntar. */
+function activeGoalsProgress(goals, today) {
+  const active = goals.filter((goal) => calcGoalStatus(goal, today) !== GOAL_STATUS.COMPLETED)
+  const target = active.reduce((sum, goal) => sum + goal.targetAmount, 0)
+  const saved = active.reduce((sum, goal) => sum + Math.max(goal.accumulated, 0), 0)
+  return { count: active.length, percent: target > 0 ? (saved / target) * 100 : 0 }
+}
+
 /**
- * RF01 e RF02: saldo atual (todas as transações) e receitas e despesas do mês escolhido.
- * @param {{ transactions: object[], month: string, loading: boolean }} props
+ * RF01 e RF02: saldo atual (todas as transações), receitas e despesas do mês escolhido
+ * e o progresso das metas ativas.
+ * @param {{ transactions: object[], goals: object[], month: string, today: string, loading: boolean }} props
  */
-export default function SummaryCards({ transactions, month, loading }) {
+export default function SummaryCards({ transactions, goals, month, today, loading }) {
   if (loading) {
     return (
       <div className="summary-cards" aria-busy="true" aria-label="Carregando resumo">
-        {[1, 2, 3].map((key) => (
+        {[1, 2, 3, 4].map((key) => (
           <div key={key} className="summary-card">
             <Skeleton width="40%" />
             <Skeleton height={36} />
@@ -61,6 +75,7 @@ export default function SummaryCards({ transactions, month, loading }) {
   const balance = calcBalance(transactions)
   const current = calcMonthTotals(transactions, month)
   const previous = calcMonthTotals(transactions, addMonths(`${month}-01`, -1).slice(0, 7))
+  const goalsProgress = activeGoalsProgress(goals, today)
 
   return (
     <div className="summary-cards">
@@ -79,6 +94,17 @@ export default function SummaryCards({ transactions, month, loading }) {
       <SummaryCard label="Despesas" icon="trendingDown" tone="danger">
         <p className="text-value">{formatCurrency(current.expense)}</p>
         <Variation value={variationOf(current.expense, previous.expense)} upIsGood={false} />
+      </SummaryCard>
+
+      <SummaryCard label="Metas" icon="target" tone="warning">
+        <p className="text-value">
+          {goalsProgress.count > 0 ? formatPercent(goalsProgress.percent) : '—'}
+        </p>
+        <p className="summary-card__note">
+          {goalsProgress.count === 0
+            ? 'Nenhuma meta ativa'
+            : `guardado de ${goalsProgress.count} ${goalsProgress.count === 1 ? 'meta ativa' : 'metas ativas'}`}
+        </p>
       </SummaryCard>
     </div>
   )

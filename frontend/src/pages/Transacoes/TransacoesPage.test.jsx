@@ -216,3 +216,19 @@ describe('filtros, busca e ordenação', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar transação' })).toHaveValue('')
   })
 })
+
+describe('totais acima dos filtros', () => {
+  it('mostram receitas, despesas e saldo das transações listadas, seguindo os filtros', async () => {
+    renderAt('/transacoes?tipo=ENTRADA')
+    await bodyRows()
+    const totals = screen.getByRole('region', { name: 'Totais das transações filtradas' })
+
+    expect(
+      within(totals).getByRole('heading', { name: 'Total de despesas' }).nextSibling,
+    ).toHaveTextContent(/R\$\s0,00/)
+    const income = within(totals).getByRole('heading', { name: 'Total de receitas' }).nextSibling
+    const balance = within(totals).getByRole('heading', { name: 'Saldo' }).nextSibling
+    expect(income.textContent).toBe(balance.textContent)
+    expect(totals).toHaveTextContent('Considerando os filtros aplicados')
+  })
+})
