@@ -133,13 +133,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dashboard__charts {
+.dashboard__row {
   display: grid;
   gap: var(--space-4);
 }
 
 @media (min-width: 1100px) {
-  .dashboard__charts {
+  .dashboard__row {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
 }
@@ -205,5 +205,83 @@
 .expenses-chart__percent {
   font-weight: var(--font-weight-semibold);
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Últimas transações ---------- */
+.recent-list,
+.goals-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-list__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recent-list__item:last-child {
+  border-bottom: none;
+}
+
+.recent-list__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.recent-list__text {
+  display: grid;
+  min-width: 0;
+}
+
+.recent-list__description {
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-list__meta {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.recent-list__value {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Metas ---------- */
+.goals-list {
+  gap: var(--space-5);
+}
+
+.goals-list__item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.goals-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.goals-list__name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.goals-list__amounts {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
