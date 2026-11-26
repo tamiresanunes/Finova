@@ -9,6 +9,7 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useData } from '../../store/useData.js'
 import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { monthOf, today } from '../../utils/date.js'
+import AlertsCard from './AlertsCard.jsx'
 import GoalsSummary from './GoalsSummary.jsx'
 import RecentTransactions from './RecentTransactions.jsx'
 import SummaryCards from './SummaryCards.jsx'
@@ -18,6 +19,7 @@ import './DashboardPage.css'
 // Enquanto isso, o resto do Dashboard já aparece (sem prender a navegação até o download terminar).
 const BalanceChart = lazy(() => import('./BalanceChart.jsx'))
 const ExpensesChart = lazy(() => import('./ExpensesChart.jsx'))
+const IncomeExpenseChart = lazy(() => import('./IncomeExpenseChart.jsx'))
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const monthName = (month) =>
@@ -26,7 +28,8 @@ const monthName = (month) =>
 /** Visão geral das finanças. O mês escolhido fica na URL (?mes=AAAA-MM) e vale para todos os blocos. */
 export default function DashboardPage() {
   const { user } = useAuth()
-  const { status, transactions, categories, goals } = useData()
+  const data = useData()
+  const { status, transactions, categories, goals } = data
   const [searchParams, setSearchParams] = useSearchParams()
   const { openTransactionForm } = useTransactionForm()
   const firstName = user?.name?.split(' ')[0] ?? ''
@@ -34,6 +37,9 @@ export default function DashboardPage() {
   // Primeiro desenha com skeletons; os gráficos entram numa renderização em segundo plano
   const showCharts = useDeferredValue(true, false)
   const chartSkeleton = <Skeleton variant="rect" height={340} />
+  const lazyChart = (chart) =>
+    showCharts ? <Suspense fallback={chartSkeleton}>{chart}</Suspense> : chartSkeleton
+  const currentDay = today()
 
   const month = MONTH.test(searchParams.get('mes') ?? '')
     ? searchParams.get('mes')
@@ -57,27 +63,19 @@ export default function DashboardPage() {
         }
       />
       <div className="dashboard">
-        <SummaryCards transactions={transactions} month={month} loading={loading} />
-        <div className="dashboard__row">
-          {showCharts ? (
-            <Suspense fallback={chartSkeleton}>
-              <BalanceChart transactions={transactions} month={month} loading={loading} />
-            </Suspense>
-          ) : (
-            chartSkeleton
+        <SummaryCards
+          transactions={transactions}
+          goals={goals}
+          month={month}
+          today={currentDay}
+          loading={loading}
+        />
+        <div className="dashboard__row dashboard__row--three">
+          {lazyChart(
+            <IncomeExpenseChart transactions={transactions} month={month} loading={loading} />,
           )}
-          {showCharts ? (
-            <Suspense fallback={chartSkeleton}>
-              <ExpensesChart
-                transactions={transactions}
-                categories={categories}
-                month={month}
-                loading={loading}
-              />
-            </Suspense>
-          ) : (
-            chartSkeleton
-          )}
+          {lazyChart(<BalanceChart transactions={transactions} month={month} loading={loading} />)}
+          <AlertsCard data={data} today={currentDay} loading={loading} />
         </div>
         <div className="dashboard__row">
           <RecentTransactions
@@ -85,7 +83,17 @@ export default function DashboardPage() {
             categories={categories}
             loading={loading}
           />
-          <GoalsSummary goals={goals} today={today()} loading={loading} />
+          <div className="dashboard__column">
+            {lazyChart(
+              <ExpensesChart
+                transactions={transactions}
+                categories={categories}
+                month={month}
+                loading={loading}
+              />,
+            )}
+            <GoalsSummary goals={goals} today={currentDay} loading={loading} />
+          </div>
         </div>
       </div>
     </>

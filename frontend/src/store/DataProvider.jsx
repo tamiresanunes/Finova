@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import { resetMockData } from '../mocks/db.js'
-import { billService, categoryService, goalService, transactionService } from '../services/index.js'
+import {
+  billService,
+  budgetService,
+  categoryService,
+  goalService,
+  transactionService,
+} from '../services/index.js'
+import { monthOf, today } from '../utils/date.js'
 import { DataContext } from './DataContext.js'
 
 const initialState = {
@@ -10,6 +17,7 @@ const initialState = {
   transactions: [],
   goals: [],
   bills: [],
+  budgets: [],
 }
 
 function reducer(state, action) {
@@ -33,15 +41,16 @@ export default function DataProvider({ children }) {
 
   const reload = useCallback(async () => {
     try {
-      const [categories, transactions, goals, bills] = await Promise.all([
+      const [categories, transactions, goals, bills, budgets] = await Promise.all([
         categoryService.list(),
         transactionService.list({ pageSize: 0 }),
         goalService.list(),
         billService.list(),
+        budgetService.list(monthOf(today())), // limites do mês atual, usados pelos alertas
       ])
       dispatch({
         type: 'loaded',
-        data: { categories, transactions: transactions.items, goals, bills },
+        data: { categories, transactions: transactions.items, goals, bills, budgets },
       })
     } catch (error) {
       dispatch({ type: 'failed', error })

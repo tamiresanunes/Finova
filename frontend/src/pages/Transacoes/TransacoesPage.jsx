@@ -13,7 +13,13 @@ import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { today } from '../../utils/date.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
 import TransactionFilters from './TransactionFilters.jsx'
-import { applyFilters, filtersToParams, readFilters } from './filterTransactions.js'
+import TransactionTotals from './TransactionTotals.jsx'
+import {
+  applyFilters,
+  filtersToParams,
+  hasActiveFilters,
+  readFilters,
+} from './filterTransactions.js'
 import './TransacoesPage.css'
 
 const PAGE_SIZE = 20
@@ -212,6 +218,9 @@ export default function TransacoesPage() {
         subtitle="Gerencie suas receitas e despesas"
         actions={newButton}
       />
+      {status === 'ready' && transactions.length > 0 && (
+        <TransactionTotals transactions={filtered} filtered={hasActiveFilters(filters)} />
+      )}
       {status === 'ready' && transactions.length > 0 && (
         <TransactionFilters
           key={clearCount}
