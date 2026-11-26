@@ -67,6 +67,7 @@ describe('contraste WCAG AA', () => {
   it.each([
     ...fundos.map((bg) => ['--color-accent', bg]),
     ...fundos.map((bg) => ['--color-border-strong', bg]),
+    ...todosOsFundos.map((bg) => ['--color-warning-fill', bg]),
   ])('elemento %s sobre %s ≥ 3:1', (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(3)
   })

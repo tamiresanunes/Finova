@@ -29,7 +29,7 @@ function renderPage(path = '/orcamento') {
 }
 
 const limitsCard = () =>
-  screen.findByRole('region', { name: `Limites de ${formatMonth(thisMonth)}` })
+  screen.findByRole('region', { name: `Gastos de ${formatMonth(thisMonth)}` })
 const field = (name) => screen.getByLabelText(`Limite de ${name}`)
 
 beforeEach(() =>
@@ -87,7 +87,7 @@ describe('orçamento mensal: definir limites', () => {
 
     expect(await screen.findByText('Orçamento copiado do mês anterior.')).toBeInTheDocument()
     expect(
-      await screen.findByRole('region', { name: `Limites de ${formatMonth(nextMonth)}` }),
+      await screen.findByRole('region', { name: `Gastos de ${formatMonth(nextMonth)}` }),
     ).toHaveTextContent('Moradia')
     expect(await budgetService.list(nextMonth)).toHaveLength(
       (await budgetService.list(thisMonth)).length,
