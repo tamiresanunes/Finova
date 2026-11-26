@@ -1,0 +1,152 @@
+/* ---------- Cards das contas ---------- */
+.bills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--space-4);
+}
+
+.bill-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.bill-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.bill-card__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+}
+
+.bill-card__icon--pay {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.bill-card__icon--receive {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.bill-card__recurring {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.bill-card__title {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.bill-card__meta {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.bill-card__amount {
+  font-size: var(--font-size-value);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.bill-card__actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.bill-card__delete {
+  color: var(--color-danger);
+}
+
+.bill-card__delete:hover:not(:disabled) {
+  background-color: var(--color-danger-soft);
+}
+
+/* ---------- Formulário ---------- */
+.bill-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bill-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+
+.bill-form__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.bill-form__check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--color-primary);
+}
+
+.bill-form__check strong {
+  display: block;
+  color: var(--color-text);
+}
+
+.bill-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.bill-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.bills-delete-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
