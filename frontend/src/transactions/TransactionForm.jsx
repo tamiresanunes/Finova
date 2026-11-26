@@ -7,6 +7,7 @@ import Modal from '../components/Modal/Modal.jsx'
 import MoneyInput from '../components/MoneyInput/MoneyInput.jsx'
 import Select from '../components/Select/Select.jsx'
 import { useToast } from '../components/Toast/useToast.js'
+import TypeToggle from '../components/TypeToggle/TypeToggle.jsx'
 import { transactionService } from '../services/index.js'
 import { useData } from '../store/useData.js'
 import { today } from '../utils/date.js'
@@ -14,8 +15,8 @@ import { focusFirstError } from '../utils/validation.js'
 import './TransactionForm.css'
 
 const TYPES = [
-  { value: 'SAIDA', label: 'Despesa' },
-  { value: 'ENTRADA', label: 'Receita' },
+  { value: 'SAIDA', label: 'Despesa', tone: 'danger' },
+  { value: 'ENTRADA', label: 'Receita', tone: 'success' },
 ]
 
 const emptyValues = () => ({
@@ -128,21 +129,14 @@ export default function TransactionForm({ transaction, onClose, onDelete }) {
       initialFocusRef={descriptionRef}
     >
       <form className="transaction-form" noValidate onSubmit={handleSubmit}>
-        <fieldset className="type-toggle" disabled={isGoalTransaction}>
-          <legend className="sr-only">Tipo</legend>
-          {TYPES.map(({ value, label }) => (
-            <label key={value} className={`type-toggle__option type-toggle__option--${value}`}>
-              <input
-                type="radio"
-                name="type"
-                value={value}
-                checked={values.type === value}
-                onChange={() => changeType(value)}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <TypeToggle
+          legend="Tipo"
+          name="type"
+          options={TYPES}
+          value={values.type}
+          disabled={isGoalTransaction}
+          onChange={changeType}
+        />
 
         <Input
           ref={descriptionRef}
