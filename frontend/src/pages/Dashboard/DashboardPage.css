@@ -5,68 +5,6 @@
   gap: var(--space-4);
 }
 
-.summary-card {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-5) var(--space-4);
-  background-color: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
-
-.summary-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.summary-card__label {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
-}
-
-.summary-card__icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-md);
-}
-
-.summary-card__icon--primary {
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.summary-card__icon--success {
-  background-color: var(--color-success-soft);
-  color: var(--color-success);
-}
-
-.summary-card__icon--danger {
-  background-color: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.summary-card__icon--warning {
-  background-color: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.summary-card__note {
-  font-size: var(--font-size-body-secondary);
-  color: var(--color-text-secondary);
-}
-
-.summary-card__note span {
-  font-weight: var(--font-weight-semibold);
-}
-
 /* Em telas largas o card do saldo fica mais largo, para ficar em destaque */
 @media (min-width: 900px) {
   .summary-cards {

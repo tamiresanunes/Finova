@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from '../App.jsx'
 import AuthProvider from '../auth/AuthProvider.jsx'
+import ToastProvider from '../components/Toast/ToastProvider.jsx'
 import { readSession } from '../auth/session.js'
 import { setMockFailure } from '../mocks/db.js'
 import { DEMO_USER } from '../mocks/seed.js'
@@ -13,7 +14,9 @@ function renderAt(path) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   )
@@ -60,7 +63,7 @@ describe('login', () => {
     await user.type(field('Senha'), DEMO_USER.password)
     await user.click(submit('Entrar'))
 
-    expect(await screen.findByRole('heading', { name: 'Metas' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Metas financeiras' })).toBeInTheDocument()
   })
 
   it('o botão mostra "carregando" durante a requisição', async () => {
