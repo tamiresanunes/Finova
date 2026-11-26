@@ -10,8 +10,8 @@
   --color-primary: #4f46e5; /* Índigo */
   --color-primary-dark: #312e81; /* Índigo profundo */
   --color-accent: #6366f1; /* Índigo claro: ícones, texto grande e decoração */
-  --color-bg: #fafaff; /* Fundo das páginas */
-  --color-bg-secondary: #f1f1f7; /* Áreas de apoio, campos desabilitados */
+  --color-bg: #eceef5; /* Fundo das páginas: um pouco mais escuro que os cards, para destacá-los */
+  --color-bg-secondary: #e2e5ee; /* Áreas de apoio, trilhas de barras, campos desabilitados */
   --color-card: #ffffff;
   --color-text: #18181b; /* Grafite */
   --color-text-secondary: #52525b; /* Cinza */
@@ -30,7 +30,7 @@
   --color-primary-soft: #e0e7ff; /* Lilás: fundo suave para itens ativos */
 
   /* ---------- Cores semânticas ---------- */
-  --color-success: #047857; /* Receitas, metas em dia, dentro do orçamento */
+  --color-success: #046c4e; /* Receitas, metas em dia, dentro do orçamento */
   --color-success-soft: #d1fae5;
   --color-danger: #b91c1c; /* Despesas, alertas críticos, orçamento estourado */
   --color-danger-soft: #fee2e2;

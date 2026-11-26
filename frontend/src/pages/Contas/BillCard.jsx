@@ -1,16 +1,48 @@
+import Badge from '../../components/Badge/Badge.jsx'
 import Button from '../../components/Button/Button.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
+import { diffDays } from '../../utils/date.js'
+import { BILL_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
 
-/**
- * Card de uma conta a pagar ou a receber.
- * @param {{ bill: object, category: object | undefined, onEdit: () => void, onDelete: () => void }} props
- */
-export default function BillCard({ bill, category, onEdit, onDelete }) {
+const DUE_SOON_DAYS = 3
+
+function statusBadge(status, toPay) {
+  if (status === BILL_STATUS.PAID) return { tone: 'success', label: toPay ? 'Paga' : 'Recebida' }
+  if (status === BILL_STATUS.OVERDUE) return { tone: 'danger', label: 'Vencida' }
+  return { tone: 'neutral', label: 'Pendente' }
+}
+
+function dueText(bill, status, today) {
   const toPay = bill.type === 'PAGAR'
+  if (status === BILL_STATUS.PAID) {
+    return `${toPay ? 'Paga' : 'Recebida'} em ${formatDate(bill.paidAt)}`
+  }
+  const days = diffDays(today, bill.dueDate)
+  if (days < 0) return `Venceu há ${-days} ${days === -1 ? 'dia' : 'dias'}`
+  if (days === 0) return 'Vence hoje'
+  if (days <= DUE_SOON_DAYS) return `Vence em ${days} ${days === 1 ? 'dia' : 'dias'}`
+  return `Vence em ${formatDate(bill.dueDate)}`
+}
+
+/**
+ * Card de uma conta a pagar ou a receber, com o status (RN26.2).
+ * @param {{
+ *   bill: object, status: string, category: object | undefined, today: string,
+ *   onPay: () => void, onEdit: () => void, onDelete: () => void,
+ * }} props
+ */
+export default function BillCard({ bill, status, category, today, onPay, onEdit, onDelete }) {
+  const toPay = bill.type === 'PAGAR'
+  const badge = statusBadge(status, toPay)
+  const overdue = status === BILL_STATUS.OVERDUE
+  const dueSoon = status === BILL_STATUS.PENDING && diffDays(today, bill.dueDate) <= DUE_SOON_DAYS
 
   return (
-    <article className="bill-card" aria-labelledby={`conta-${bill.id}`}>
+    <article
+      className={`bill-card ${overdue ? 'bill-card--overdue' : ''}`}
+      aria-labelledby={`conta-${bill.id}`}
+    >
       <header className="bill-card__header">
         <span
           className={`bill-card__icon bill-card__icon--${toPay ? 'pay' : 'receive'}`}
@@ -18,11 +50,14 @@ export default function BillCard({ bill, category, onEdit, onDelete }) {
         >
           <Icon name={toPay ? 'trendingDown' : 'trendingUp'} size={18} />
         </span>
-        {bill.recurring && (
-          <span className="bill-card__recurring" title="Repete todo mês">
-            <Icon name="repeat" size={14} label="Repete todo mês" />
-          </span>
-        )}
+        <span className="bill-card__tags">
+          {bill.recurring && (
+            <span className="bill-card__recurring" title="Repete todo mês">
+              <Icon name="repeat" size={14} label="Repete todo mês" />
+            </span>
+          )}
+          <Badge tone={badge.tone}>{badge.label}</Badge>
+        </span>
       </header>
 
       <div>
@@ -38,12 +73,27 @@ export default function BillCard({ bill, category, onEdit, onDelete }) {
         {formatCurrency(bill.amount)}
       </p>
 
+      <p
+        className={`bill-card__due ${overdue ? 'bill-card__due--overdue' : ''} ${dueSoon ? 'bill-card__due--soon' : ''}`}
+      >
+        <Icon name={overdue ? 'alertCircle' : 'bills'} size={14} />
+        {dueText(bill, status, today)}
+      </p>
+
       <footer className="bill-card__footer">
-        <span>
-          {bill.paidAt
-            ? `${toPay ? 'Paga' : 'Recebida'} em ${formatDate(bill.paidAt)}`
-            : `Vence em ${formatDate(bill.dueDate)}`}
-        </span>
+        {status !== BILL_STATUS.PAID ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Icon name="checkCircle" size={16} />}
+            aria-label={`Marcar ${bill.description} como ${toPay ? 'paga' : 'recebida'}`}
+            onClick={onPay}
+          >
+            {toPay ? 'Marcar como paga' : 'Marcar como recebida'}
+          </Button>
+        ) : (
+          <span />
+        )}
         <span className="bill-card__actions">
           <Button
             variant="ghost"
