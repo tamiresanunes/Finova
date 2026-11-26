@@ -1,10 +1,13 @@
 import { lazy, Suspense, useDeferredValue } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth.js'
+import Button from '../../components/Button/Button.jsx'
+import Icon from '../../components/Icon/Icon.jsx'
 import MonthSelector from '../../components/MonthSelector/MonthSelector.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useData } from '../../store/useData.js'
+import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { monthOf, today } from '../../utils/date.js'
 import GoalsSummary from './GoalsSummary.jsx'
 import RecentTransactions from './RecentTransactions.jsx'
@@ -25,6 +28,7 @@ export default function DashboardPage() {
   const { user } = useAuth()
   const { status, transactions, categories, goals } = useData()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { openTransactionForm } = useTransactionForm()
   const firstName = user?.name?.split(' ')[0] ?? ''
   const loading = status === 'loading'
   // Primeiro desenha com skeletons; os gráficos entram numa renderização em segundo plano
@@ -43,7 +47,14 @@ export default function DashboardPage() {
       <PageHeader
         title={`Olá, ${firstName}`}
         subtitle={`Aqui está o resumo do seu mês de ${monthName(month)}`}
-        actions={<MonthSelector value={month} onChange={changeMonth} />}
+        actions={
+          <>
+            <MonthSelector value={month} onChange={changeMonth} />
+            <Button icon={<Icon name="plus" size={18} />} onClick={() => openTransactionForm()}>
+              Nova transação
+            </Button>
+          </>
+        }
       />
       <div className="dashboard">
         <SummaryCards transactions={transactions} month={month} loading={loading} />

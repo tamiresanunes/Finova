@@ -114,8 +114,10 @@ describe('tabela de transações', () => {
     const user = renderPage()
 
     expect(await screen.findByText('Nenhuma transação ainda')).toBeInTheDocument()
+    // Um botão no topo da página e outro na mensagem de lista vazia
     const buttons = screen.getAllByRole('button', { name: 'Nova transação' })
-    await user.click(buttons[buttons.length - 1])
+    expect(buttons).toHaveLength(2)
+    await user.click(buttons[1])
     expect(screen.getByRole('dialog', { name: 'Nova transação' })).toBeInTheDocument()
   })
 })

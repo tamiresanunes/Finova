@@ -4,7 +4,6 @@ import { useAuth } from '../../auth/useAuth.js'
 import Button from '../../components/Button/Button.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import { PATHS } from '../../routes/paths.js'
-import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import Sidebar from './Sidebar.jsx'
 import './AppLayout.css'
 
@@ -26,7 +25,6 @@ function readCollapsed() {
 export default function AppLayout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
-  const { openTransactionForm } = useTransactionForm()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -93,13 +91,6 @@ export default function AppLayout() {
             aria-expanded={menuExpanded}
             onClick={toggleMenu}
           />
-          <Button
-            size="sm"
-            icon={<Icon name="plus" size={16} />}
-            onClick={() => openTransactionForm()}
-          >
-            Nova transação
-          </Button>
         </header>
 
         <main id="conteudo" className="app-layout__content" tabIndex={-1}>
