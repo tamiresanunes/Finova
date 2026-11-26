@@ -13,6 +13,8 @@ import { useData } from '../../store/useData.js'
 import { today } from '../../utils/date.js'
 import { GOAL_STATUS, calcGoalProgress, calcGoalStatus } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
+import ContributionForm from './ContributionForm.jsx'
+import ContributionHistory from './ContributionHistory.jsx'
 import GoalCard from './GoalCard.jsx'
 import GoalForm from './GoalForm.jsx'
 import './MetasPage.css'
@@ -34,6 +36,8 @@ export default function MetasPage() {
   // undefined = fechado; null = nova meta; objeto = edição
   const [editing, setEditing] = useState(undefined)
   const [deleting, setDeleting] = useState(null)
+  const [contributing, setContributing] = useState(null) // { goalId, kind }
+  const [historyOf, setHistoryOf] = useState(null) // id da meta
   const [removing, setRemoving] = useState(false)
 
   const filter = FILTERS.some((f) => f.value === searchParams.get('filtro'))
@@ -135,6 +139,8 @@ export default function MetasPage() {
                 today={currentDay}
                 onEdit={() => setEditing(goal)}
                 onDelete={() => setDeleting(goal)}
+                onContribute={(kind) => setContributing({ goalId: goal.id, kind })}
+                onHistory={() => setHistoryOf(goal.id)}
               />
             ))}
           </div>
@@ -172,6 +178,21 @@ export default function MetasPage() {
           key={editing?.id ?? 'nova'}
           goal={editing}
           onClose={() => setEditing(undefined)}
+        />
+      )}
+
+      {/* A meta vem sempre do estado global, para mostrar o acumulado atualizado */}
+      {contributing && withStatus.some((g) => g.id === contributing.goalId) && (
+        <ContributionForm
+          goal={withStatus.find((g) => g.id === contributing.goalId)}
+          kind={contributing.kind}
+          onClose={() => setContributing(null)}
+        />
+      )}
+      {historyOf && withStatus.some((g) => g.id === historyOf) && (
+        <ContributionHistory
+          goal={withStatus.find((g) => g.id === historyOf)}
+          onClose={() => setHistoryOf(null)}
         />
       )}
 
