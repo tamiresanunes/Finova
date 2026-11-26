@@ -153,3 +153,90 @@
   font-size: var(--font-size-body-secondary);
   font-weight: var(--font-weight-semibold);
 }
+
+.goal-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Origem do aporte ---------- */
+.source-options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.source-options legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+.source-options__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.source-options__item:has(input:checked) {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.source-options__item input {
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+}
+
+.source-options__item strong {
+  display: block;
+  color: var(--color-text);
+}
+
+/* ---------- Histórico ---------- */
+.history-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list__item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-list__item:last-child {
+  border-bottom: none;
+}
+
+.history-list__text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.history-list__date {
+  font-weight: var(--font-weight-semibold);
+}
+
+.history-list__tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
