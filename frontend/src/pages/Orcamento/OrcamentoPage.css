@@ -22,7 +22,7 @@
 
 .budget-list__item {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
@@ -97,4 +97,50 @@
     grid-column: 1 / -1;
     min-height: auto;
   }
+}
+
+/* ---------- Acompanhamento ---------- */
+.budget-usage {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.budget-usage__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+.budget-usage__list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-usage__item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.budget-usage__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.budget-usage__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--font-weight-semibold);
+}
+
+.budget-usage__amounts,
+.budget-usage__help {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button.jsx'
-import Card from '../../components/Card/Card.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
@@ -12,15 +11,15 @@ import { useToast } from '../../components/Toast/useToast.js'
 import { budgetService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
 import { formatMonth, monthOf, today } from '../../utils/date.js'
-import { formatCurrency } from '../../utils/format.js'
 import BudgetEditor from './BudgetEditor.jsx'
+import BudgetUsage from './BudgetUsage.jsx'
 import './OrcamentoPage.css'
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
-/** RF23: limites de gasto por categoria de despesa em cada mês. */
+/** RF23 e RF24: limites de gasto por categoria de despesa em cada mês e quanto já foi gasto. */
 export default function OrcamentoPage() {
-  const { categories, mutate } = useData()
+  const { categories, transactions, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const month = MONTH.test(searchParams.get('mes') ?? '')
@@ -54,7 +53,6 @@ export default function OrcamentoPage() {
 
   // RN23: só categorias de despesa; "Metas/Reserva" não tem orçamento
   const expenseCategories = categories.filter((c) => c.type === 'SAIDA' && !c.isSystem)
-  const categoryById = new Map(categories.map((c) => [c.id, c]))
 
   function changeMonth(value) {
     setEditing(false)
@@ -133,30 +131,13 @@ export default function OrcamentoPage() {
       />
     )
   } else {
-    const total = budgets.reduce((sum, b) => sum + b.limit, 0)
     content = (
-      <Card
-        title={`Limites de ${formatMonth(month)}`}
-        titleAs="h2"
-        actions={<span className="budget-editor__total">Total: {formatCurrency(total)}</span>}
-      >
-        <ul className="budget-list">
-          {budgets.map((budget) => {
-            const category = categoryById.get(budget.categoryId)
-            return (
-              <li key={budget.id} className="budget-list__item">
-                <span
-                  className="budget-dot"
-                  style={{ backgroundColor: category?.color }}
-                  aria-hidden="true"
-                />
-                <span className="budget-list__name">{category?.name ?? '—'}</span>
-                <span className="budget-list__limit">{formatCurrency(budget.limit)}</span>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+      <BudgetUsage
+        month={month}
+        budgets={budgets}
+        transactions={transactions}
+        categories={categories}
+      />
     )
   }
 

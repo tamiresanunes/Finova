@@ -37,6 +37,7 @@
   --color-danger-hover: #991b1b;
   --color-warning: #92400e; /* Alertas de atenção, perto do limite */
   --color-warning-soft: #fef3c7;
+  --color-warning-fill: #b45309; /* Barras e gráficos (contraste ≥ 3:1 com o fundo) */
   --color-info: #0369a1; /* Mensagens informativas, insights */
   --color-info-soft: #e0f2fe;
 

@@ -3,7 +3,8 @@ import './ProgressBar.css'
 
 /**
  * Barra de progresso com percentual (metas, orçamento).
- * Aceita valores acima de 100%: a barra fica cheia e o texto mostra o valor real.
+ * Aceita valores acima de 100%: a barra fica cheia, uma marca mostra onde estava o limite
+ * e o texto mostra o valor real.
  *
  * @param {object} props
  * @param {number} props.value Valor atual (ex.: valor acumulado).
@@ -41,6 +42,9 @@ export default function ProgressBar({
           aria-valuetext={formatPercent(percent)}
         >
           <div className="progress__fill" style={{ width: `${Math.min(percent, 100)}%` }} />
+          {percent > 100 && (
+            <span className="progress__limit" style={{ left: `${(100 / percent) * 100}%` }} />
+          )}
         </div>
         {showValue && (
           <span className="progress__value" aria-hidden="true">
