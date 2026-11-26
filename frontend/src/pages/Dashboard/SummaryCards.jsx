@@ -1,5 +1,5 @@
-import Icon from '../../components/Icon/Icon.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
+import StatCard from '../../components/StatCard/StatCard.jsx'
 import { addMonths } from '../../utils/date.js'
 import {
   GOAL_STATUS,
@@ -16,31 +16,17 @@ function variationOf(current, previous) {
 }
 
 function Variation({ value, upIsGood }) {
-  if (value === null) return <p className="summary-card__note">Sem dados no mês anterior</p>
+  if (value === null) return <p className="stat-card__note">Sem dados no mês anterior</p>
   const good = value === 0 ? null : value > 0 === upIsGood
   const tone = good === null ? '' : good ? 'text-income' : 'text-expense'
   return (
-    <p className="summary-card__note">
+    <p className="stat-card__note">
       <span className={tone}>
         {value > 0 ? '+' : ''}
         {formatPercent(value, 1)}
       </span>{' '}
       vs mês anterior
     </p>
-  )
-}
-
-function SummaryCard({ label, icon, tone, children }) {
-  return (
-    <article className="summary-card">
-      <header className="summary-card__header">
-        <h2 className="summary-card__label">{label}</h2>
-        <span className={`summary-card__icon summary-card__icon--${tone}`} aria-hidden="true">
-          <Icon name={icon} size={18} />
-        </span>
-      </header>
-      {children}
-    </article>
   )
 }
 
@@ -62,7 +48,7 @@ export default function SummaryCards({ transactions, goals, month, today, loadin
     return (
       <div className="summary-cards" aria-busy="true" aria-label="Carregando resumo">
         {[1, 2, 3, 4].map((key) => (
-          <div key={key} className="summary-card">
+          <div key={key} className="stat-card">
             <Skeleton width="40%" />
             <Skeleton height={36} />
             <Skeleton width="60%" />
@@ -79,33 +65,33 @@ export default function SummaryCards({ transactions, goals, month, today, loadin
 
   return (
     <div className="summary-cards">
-      <SummaryCard label="Saldo atual" icon="budget" tone="primary">
-        <p className={`text-display summary-card__balance ${balance < 0 ? 'text-expense' : ''}`}>
+      <StatCard label="Saldo atual" icon="budget" tone="primary">
+        <p className={`text-display stat-card__balance ${balance < 0 ? 'text-expense' : ''}`}>
           {formatCurrency(balance)}
         </p>
-        <p className="summary-card__note">Considera todas as transações</p>
-      </SummaryCard>
+        <p className="stat-card__note">Considera todas as transações</p>
+      </StatCard>
 
-      <SummaryCard label="Receitas" icon="trendingUp" tone="success">
+      <StatCard label="Receitas" icon="trendingUp" tone="success">
         <p className="text-value">{formatCurrency(current.income)}</p>
         <Variation value={variationOf(current.income, previous.income)} upIsGood />
-      </SummaryCard>
+      </StatCard>
 
-      <SummaryCard label="Despesas" icon="trendingDown" tone="danger">
+      <StatCard label="Despesas" icon="trendingDown" tone="danger">
         <p className="text-value">{formatCurrency(current.expense)}</p>
         <Variation value={variationOf(current.expense, previous.expense)} upIsGood={false} />
-      </SummaryCard>
+      </StatCard>
 
-      <SummaryCard label="Metas" icon="target" tone="warning">
+      <StatCard label="Metas" icon="target" tone="warning">
         <p className="text-value">
           {goalsProgress.count > 0 ? formatPercent(goalsProgress.percent) : '—'}
         </p>
-        <p className="summary-card__note">
+        <p className="stat-card__note">
           {goalsProgress.count === 0
             ? 'Nenhuma meta ativa'
             : `guardado de ${goalsProgress.count} ${goalsProgress.count === 1 ? 'meta ativa' : 'metas ativas'}`}
         </p>
-      </SummaryCard>
+      </StatCard>
     </div>
   )
 }
