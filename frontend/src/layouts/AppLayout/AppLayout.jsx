@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth.js'
 import Button from '../../components/Button/Button.jsx'
+import AlertsBell from '../../alerts/AlertsBell.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import { PATHS } from '../../routes/paths.js'
 import Sidebar from './Sidebar.jsx'
@@ -91,6 +92,7 @@ export default function AppLayout() {
             aria-expanded={menuExpanded}
             onClick={toggleMenu}
           />
+          <AlertsBell />
         </header>
 
         <main id="conteudo" className="app-layout__content" tabIndex={-1}>

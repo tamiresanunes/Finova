@@ -1,0 +1,146 @@
+.budget-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
+
+.budget-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* ---------- Limites do mês ---------- */
+.budget-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-list__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.budget-list__item:last-child {
+  border-bottom: none;
+}
+
+.budget-list__limit,
+.budget-editor__total {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Edição ---------- */
+.budget-editor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.budget-editor__help {
+  color: var(--color-text-secondary);
+}
+
+.budget-editor__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.budget-editor__row:last-child {
+  border-bottom: none;
+}
+
+.budget-editor__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+}
+
+.budget-editor__row > .button {
+  margin-top: 4px;
+}
+
+.budget-editor__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* Celular: nome da categoria em cima, campo e botão embaixo */
+@media (max-width: 599px) {
+  .budget-editor__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .budget-editor__name {
+    grid-column: 1 / -1;
+    min-height: auto;
+  }
+}
+
+/* ---------- Acompanhamento ---------- */
+.budget-usage {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.budget-usage__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+.budget-usage__list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-usage__item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.budget-usage__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.budget-usage__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--font-weight-semibold);
+}
+
+.budget-usage__amounts,
+.budget-usage__help {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

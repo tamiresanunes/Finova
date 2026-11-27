@@ -28,7 +28,7 @@ describe('paleta índigo', () => {
     ['--color-primary', '#4F46E5'],
     ['--color-primary-dark', '#312E81'],
     ['--color-primary-soft', '#E0E7FF'],
-    ['--color-bg', '#FAFAFF'],
+    ['--color-bg', '#F2F3F8'],
     ['--color-card', '#FFFFFF'],
     ['--color-text-secondary', '#52525B'],
   ])('%s é %s', (name, hex) => {
@@ -67,6 +67,7 @@ describe('contraste WCAG AA', () => {
   it.each([
     ...fundos.map((bg) => ['--color-accent', bg]),
     ...fundos.map((bg) => ['--color-border-strong', bg]),
+    ...todosOsFundos.map((bg) => ['--color-warning-fill', bg]),
   ])('elemento %s sobre %s ≥ 3:1', (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(3)
   })

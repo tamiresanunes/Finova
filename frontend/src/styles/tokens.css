@@ -10,9 +10,10 @@
   --color-primary: #4f46e5; /* Índigo */
   --color-primary-dark: #312e81; /* Índigo profundo */
   --color-accent: #6366f1; /* Índigo claro: ícones, texto grande e decoração */
-  --color-bg: #fafaff; /* Fundo das páginas */
-  --color-bg-secondary: #f1f1f7; /* Áreas de apoio, campos desabilitados */
-  --color-card: #ffffff;
+  --color-bg: #f2f3f8; /* Fundo das páginas: um pouco mais escuro que os cards, para destacá-los */
+  --color-bg-secondary: #e6e8f0; /* Áreas de apoio, trilhas de barras, campos desabilitados */
+  --color-card: #ffffff; /* Cards e menu lateral */
+  --color-header: #f9fafc; /* Barra do topo: entre o menu (branco) e o fundo */
   --color-text: #18181b; /* Grafite */
   --color-text-secondary: #52525b; /* Cinza */
   --color-border: #e4e4e7;
@@ -30,13 +31,14 @@
   --color-primary-soft: #e0e7ff; /* Lilás: fundo suave para itens ativos */
 
   /* ---------- Cores semânticas ---------- */
-  --color-success: #047857; /* Receitas, metas em dia, dentro do orçamento */
+  --color-success: #046c4e; /* Receitas, metas em dia, dentro do orçamento */
   --color-success-soft: #d1fae5;
   --color-danger: #b91c1c; /* Despesas, alertas críticos, orçamento estourado */
   --color-danger-soft: #fee2e2;
   --color-danger-hover: #991b1b;
   --color-warning: #92400e; /* Alertas de atenção, perto do limite */
   --color-warning-soft: #fef3c7;
+  --color-warning-fill: #b45309; /* Barras e gráficos (contraste ≥ 3:1 com o fundo) */
   --color-info: #0369a1; /* Mensagens informativas, insights */
   --color-info-soft: #e0f2fe;
 

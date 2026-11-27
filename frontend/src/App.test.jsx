@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from './App.jsx'
 import AuthProvider from './auth/AuthProvider.jsx'
+import ToastProvider from './components/Toast/ToastProvider.jsx'
 
 const SESSION_KEY = 'finova:session'
 const session = {
@@ -16,7 +17,9 @@ function renderApp(path, { loggedIn = false } = {}) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   )
@@ -42,7 +45,7 @@ describe('rotas protegidas', () => {
 
   it('com login, abre a página pedida dentro do layout', () => {
     renderApp('/metas', { loggedIn: true })
-    expect(screen.getByRole('heading', { level: 1, name: 'Metas' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Metas financeiras' })).toBeInTheDocument()
     expect(screen.getByRole('navigation')).toBeInTheDocument()
   })
 

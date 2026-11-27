@@ -16,6 +16,7 @@
 }
 
 .progress__track {
+  position: relative;
   flex: 1;
   height: 8px;
   background-color: var(--color-bg-secondary);
@@ -46,7 +47,7 @@
 }
 
 .progress--warning .progress__fill {
-  background-color: var(--color-warning);
+  background-color: var(--color-warning-fill);
 }
 
 .progress--danger .progress__fill {
@@ -55,4 +56,13 @@
 
 .progress--danger .progress__value {
   color: var(--color-danger);
+}
+
+/* Marca do limite (100%) quando o valor passou dele */
+.progress__limit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--color-card);
 }

@@ -1,0 +1,242 @@
+.goals-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+/* ---------- Filtro Ativas / Concluídas / Todas ---------- */
+.goals-filter {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  padding: var(--space-1);
+  background-color: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.goals-filter__option {
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.goals-filter__option[aria-pressed='true'] {
+  background-color: var(--color-card);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- Cards das metas ---------- */
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.goal-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.goal-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.goal-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.goal-card__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-card__title h2 {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.goal-card__title p {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.goal-card__progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.goal-card__numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-body-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-card__numbers span {
+  color: var(--color-text-secondary);
+}
+
+.goal-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.goal-card__actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.goal-card__delete {
+  color: var(--color-danger);
+}
+
+.goal-card__delete:hover:not(:disabled) {
+  background-color: var(--color-danger-soft);
+}
+
+/* ---------- Formulário ---------- */
+.goal-form {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.goal-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+
+.goal-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.goals-delete-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: var(--font-size-body-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.goal-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Origem do aporte ---------- */
+.source-options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.source-options legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+.source-options__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.source-options__item:has(input:checked) {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.source-options__item input {
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+}
+
+.source-options__item strong {
+  display: block;
+  color: var(--color-text);
+}
+
+/* ---------- Histórico ---------- */
+.history-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list__item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-list__item:last-child {
+  border-bottom: none;
+}
+
+.history-list__text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.history-list__date {
+  font-weight: var(--font-weight-semibold);
+}
+
+.history-list__tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
