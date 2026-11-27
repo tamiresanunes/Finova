@@ -75,7 +75,7 @@ export default function DashboardPage() {
             <IncomeExpenseChart transactions={transactions} month={month} loading={loading} />,
           )}
           {lazyChart(<BalanceChart transactions={transactions} month={month} loading={loading} />)}
-          <AlertsCard data={data} today={currentDay} loading={loading} />
+          <AlertsCard alerts={data.alerts} loading={loading} />
         </div>
         <div className="dashboard__row">
           <RecentTransactions

@@ -1,8 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { formatMonth } from '../../utils/date.js'
-import AlertsCard from './AlertsCard.jsx'
 import IncomeExpenseChart from './IncomeExpenseChart.jsx'
 import SummaryCards from './SummaryCards.jsx'
 
@@ -68,43 +66,5 @@ describe('gráfico de receitas vs despesas', () => {
   it('sem movimentações mostra mensagem própria', () => {
     render(<IncomeExpenseChart transactions={[]} month="2026-11" loading={false} />)
     expect(screen.getByText('Sem movimentações nos últimos meses')).toBeInTheDocument()
-  })
-})
-
-describe('bloco de alertas', () => {
-  const base = { transactions: [], categories: [], budgets: [], bills: [], goals: [] }
-  const renderAlerts = (data) =>
-    render(
-      <MemoryRouter>
-        <AlertsCard data={{ ...base, ...data }} today={TODAY} loading={false} />
-      </MemoryRouter>,
-    )
-
-  it('mostra os alertas, críticos primeiro, com link para a tela relacionada', () => {
-    renderAlerts({
-      transactions: [tx('2026-11-01', 'ENTRADA', 100), tx('2026-11-02', 'SAIDA', 150)],
-      bills: [
-        {
-          id: 'b',
-          type: 'PAGAR',
-          description: 'Luz',
-          amount: 50,
-          dueDate: '2026-11-20',
-          paidAt: null,
-        },
-      ],
-    })
-    const items = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(items.map((li) => li.querySelector('strong').textContent)).toEqual([
-      'Crítico: Conta vencida: Luz',
-      'Crítico: Seu saldo vai ficar negativo',
-      'Atenção: Mês no vermelho',
-    ])
-    expect(within(items[0]).getByRole('link', { name: 'Ver' })).toHaveAttribute('href', '/contas')
-  })
-
-  it('sem alertas mostra mensagem positiva', () => {
-    renderAlerts({ transactions: [tx('2026-11-01', 'ENTRADA', 100)] })
-    expect(screen.getByText('Tudo em ordem')).toBeInTheDocument()
   })
 })

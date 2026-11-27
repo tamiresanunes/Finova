@@ -9,11 +9,13 @@ import ToastProvider from '../../components/Toast/ToastProvider.jsx'
 import { DEMO_USER } from '../../mocks/seed.js'
 import { authService, billService, transactionService } from '../../services/index.js'
 import { mockToken } from '../../services/request.js'
+import { today } from '../../utils/date.js'
+import { formatCurrency } from '../../utils/format.js'
 
-function renderPage() {
+function renderPage(path = '/contas') {
   const user = userEvent.setup()
   render(
-    <MemoryRouter initialEntries={['/contas']}>
+    <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <ToastProvider>
           <App />
@@ -131,7 +133,7 @@ describe('contas a pagar e a receber: cadastro', () => {
 
   it('excluir uma conta paga avisa e mantém a transação do pagamento', async () => {
     const paid = (await billService.list()).find((b) => b.description === 'Venda de bicicleta')
-    const user = renderPage()
+    const user = renderPage('/contas?tipo=receber')
     await screen.findByRole('heading', { name: 'Venda de bicicleta' })
 
     await user.click(screen.getByRole('button', { name: 'Excluir conta Venda de bicicleta' }))
@@ -159,5 +161,103 @@ describe('contas a pagar e a receber: cadastro', () => {
     )
     renderPage()
     expect(await screen.findByText('Nenhuma conta cadastrada')).toBeInTheDocument()
+  })
+})
+
+describe('contas: lista, status e pagamento', () => {
+  it('mostra os totais de a pagar pendente, a receber pendente e vencido', async () => {
+    const bills = await billService.list()
+    // O formatador usa espaço não separável; a tela é comparada com espaço normal
+    const sum = (list) =>
+      formatCurrency(list.reduce((total, b) => total + b.amount, 0)).replace(/\s/g, ' ')
+    const unpaid = (type) => bills.filter((b) => b.type === type && !b.paidAt)
+    const overdue = bills.filter((b) => !b.paidAt && b.dueDate < today())
+    renderPage()
+    await screen.findByRole('heading', { name: 'Internet' })
+    const stat = (label) => screen.getByRole('heading', { name: label }).closest('article')
+
+    expect(stat('A pagar pendente')).toHaveTextContent(sum(unpaid('PAGAR')))
+    expect(stat('A receber pendente')).toHaveTextContent(sum(unpaid('RECEBER')))
+    expect(stat('Total vencido')).toHaveTextContent(sum(overdue))
+  })
+
+  it('abas separam a pagar e a receber, e o filtro mostra só um status', async () => {
+    const user = renderPage()
+    await screen.findByRole('heading', { name: 'Internet' })
+    expect(screen.queryByRole('heading', { name: 'Venda de bicicleta' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Vencidas' }))
+    expect(screen.getByRole('heading', { name: 'Conta de luz' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Internet' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'A receber' }))
+    expect(screen.getByText('Nenhuma conta a receber em "Vencidas"')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Todas' }))
+    expect(screen.getByRole('heading', { name: 'Venda de bicicleta' })).toBeInTheDocument()
+  })
+
+  it('vencida fica em destaque e a que vence em até 3 dias avisa quantos faltam', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Internet' })
+
+    expect(card('Conta de luz')).toHaveClass('bill-card--overdue')
+    expect(card('Conta de luz')).toHaveTextContent('Vencida')
+    expect(card('Conta de luz')).toHaveTextContent(/Venceu há \d+ dias/)
+    expect(card('Internet')).toHaveTextContent(/Vence em [1-3] dias?|Vence hoje/)
+    expect(card('Internet')).toHaveTextContent('Pendente')
+  })
+
+  it('marcar como paga cria a Saída, a conta fica paga e a recorrente ganha a do próximo mês', async () => {
+    const before = (await transactionService.list({ pageSize: 0 })).total
+    const user = renderPage()
+    await screen.findByRole('heading', { name: 'Internet' })
+
+    await user.click(screen.getByRole('button', { name: 'Marcar Internet como paga' }))
+    const dialog = screen.getByRole('dialog', { name: 'Marcar como paga' })
+    expect(within(dialog).getByLabelText('Valor pago').value).toMatch(/99,90/)
+    await user.clear(within(dialog).getByLabelText('Valor pago'))
+    await user.type(within(dialog).getByLabelText('Valor pago'), '10500')
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+
+    expect(await screen.findByText(/Conta paga\. A do próximo mês vence em/)).toBeInTheDocument()
+    const internet = (await billService.list()).filter((b) => b.description === 'Internet')
+    expect(internet).toHaveLength(2)
+    expect(internet.find((b) => b.paidAt)).toBeTruthy()
+    const { items, total } = await transactionService.list({ q: 'Internet', pageSize: 0 })
+    expect(total).toBeGreaterThan(0)
+    expect(items[0]).toMatchObject({ type: 'SAIDA', amount: 105 })
+    expect((await transactionService.list({ pageSize: 0 })).total).toBe(before + 1)
+  })
+
+  it('marcar como recebida cria uma Entrada', async () => {
+    const user = renderPage('/contas?tipo=receber')
+    await screen.findByRole('heading', { name: /cliente Aurora/ })
+    await user.click(
+      screen.getByRole('button', { name: /^Marcar Projeto freelance .* como recebida$/ }),
+    )
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Marcar como recebida' })).getByRole('button', {
+        name: 'Confirmar',
+      }),
+    )
+
+    expect(await screen.findByText('Conta recebida.')).toBeInTheDocument()
+    const { items } = await transactionService.list({ q: 'cliente Aurora' })
+    expect(items[0]).toMatchObject({ type: 'ENTRADA', amount: 1200 })
+  })
+
+  it('excluir a transação do pagamento faz a conta voltar para pendente', async () => {
+    const sale = (await billService.list()).find((b) => b.description === 'Venda de bicicleta')
+    await transactionService.remove(sale.transactionId)
+    renderPage('/contas?tipo=receber')
+
+    const saleCard = (await screen.findByRole('heading', { name: 'Venda de bicicleta' })).closest(
+      'article',
+    )
+    expect(saleCard).toHaveTextContent('Vencida')
+    expect(
+      within(saleCard).getByRole('button', { name: 'Marcar Venda de bicicleta como recebida' }),
+    ).toBeInTheDocument()
   })
 })
