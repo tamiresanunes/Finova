@@ -2,7 +2,7 @@
 // e não alteram nada. O backend vai usar as mesmas regras.
 export { SEVERITY, generateAlerts } from './alerts.js'
 export { BILL_STATUS, calcBillStatus } from './bills.js'
-export { calcCategoryReport } from './reports.js'
+export { calcCategoryReport, calcMonthComparison } from './reports.js'
 export { BUDGET_STATUS, calcBudgetUsage } from './budget.js'
 export {
   GOAL_STATUS,

@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
+import SegmentedControl from '../../components/SegmentedControl/SegmentedControl.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import StatCard from '../../components/StatCard/StatCard.jsx'
 import { useToast } from '../../components/Toast/useToast.js'
@@ -30,24 +31,6 @@ const STATUS_FILTERS = [
   { value: 'vencidas', label: 'Vencidas', status: BILL_STATUS.OVERDUE },
   { value: 'pagas', label: 'Pagas', status: BILL_STATUS.PAID },
 ]
-
-function SegmentedFilter({ label, options, value, onChange }) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className="segmented__option"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 /**
  * RF25 a RF27: contas a pagar e a receber, com status, filtros e pagamento.
@@ -155,13 +138,13 @@ export default function ContasPage() {
         </div>
 
         <div className="bills-toolbar">
-          <SegmentedFilter
+          <SegmentedControl
             label="Tipo de conta"
             options={TABS}
             value={tab.value}
             onChange={(value) => setParam('tipo', value, 'pagar')}
           />
-          <SegmentedFilter
+          <SegmentedControl
             label="Status"
             options={STATUS_FILTERS}
             value={statusFilter.value}

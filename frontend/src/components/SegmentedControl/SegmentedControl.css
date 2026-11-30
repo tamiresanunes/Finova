@@ -1,0 +1,23 @@
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.segmented__option {
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.segmented__option[aria-pressed='true'] {
+  background-color: var(--color-card);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}

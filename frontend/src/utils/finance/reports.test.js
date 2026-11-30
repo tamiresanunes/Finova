@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { calcCategoryReport } from './reports.js'
+import { calcCategoryReport, calcMonthComparison } from './reports.js'
 
 const categories = [
   { id: 'salario', name: 'Salário', color: '#1', type: 'ENTRADA', isSystem: false },
@@ -53,5 +53,59 @@ describe('calcCategoryReport', () => {
       expenses: [],
       incomes: [],
     })
+  })
+})
+
+describe('calcMonthComparison', () => {
+  const data = [
+    tx('2026-09-05', 'ENTRADA', 4000, 'salario'),
+    tx('2026-09-10', 'SAIDA', 1000, 'moradia'),
+    tx('2026-10-05', 'ENTRADA', 5000, 'salario'),
+    tx('2026-10-10', 'SAIDA', 1500, 'moradia'),
+    tx('2026-10-12', 'SAIDA', 500, 'lazer'),
+    tx('2026-10-15', 'SAIDA', 700, 'metas'),
+  ]
+
+  it('mostra os mesmos indicadores para cada mês, em ordem, com a variação', () => {
+    const [september, october] = calcMonthComparison(data, categories, ['2026-10', '2026-09'])
+
+    expect(september).toMatchObject({
+      month: '2026-09',
+      income: 4000,
+      expense: 1000,
+      result: 3000,
+      savingsRate: 75,
+      variation: null,
+    })
+    expect(october).toMatchObject({ month: '2026-10', income: 5000, expense: 2000, result: 3000 })
+    expect(october.savingsRate).toBe(60)
+    expect(october.variation.income).toEqual({ absolute: 1000, percent: 25 })
+    expect(october.variation.expense).toEqual({ absolute: 1000, percent: 100 })
+    expect(october.variation.result).toEqual({ absolute: 0, percent: 0 })
+    expect(october.variation.savingsRate).toBe(-15)
+  })
+
+  it('lista até 5 maiores categorias de despesa, sem Metas/Reserva', () => {
+    const [, october] = calcMonthComparison(data, categories, ['2026-09', '2026-10'])
+    expect(october.topCategories.map((c) => c.name)).toEqual(['Moradia', 'Lazer'])
+  })
+
+  it('mês sem dados aparece com zeros e sem taxa de poupança', () => {
+    const [, empty] = calcMonthComparison(data, categories, ['2026-10', '2026-12'])
+    expect(empty).toMatchObject({
+      month: '2026-12',
+      income: 0,
+      expense: 0,
+      result: 0,
+      savingsRate: null,
+      topCategories: [],
+    })
+    expect(empty.variation.income).toEqual({ absolute: -5000, percent: -100 })
+    expect(empty.variation.savingsRate).toBeNull()
+  })
+
+  it('variação percentual fica nula quando o mês anterior é zero', () => {
+    const [, october] = calcMonthComparison(data, categories, ['2026-08', '2026-10'])
+    expect(october.variation.income).toEqual({ absolute: 5000, percent: null })
   })
 })

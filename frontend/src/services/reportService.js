@@ -1,6 +1,6 @@
 import { categoriesOf } from '../mocks/db.js'
-import { calcCategoryReport } from '../utils/finance/index.js'
-import { mockRequest } from './request.js'
+import { calcCategoryReport, calcMonthComparison } from '../utils/finance/index.js'
+import { assertValid, mockRequest } from './request.js'
 
 /**
  * @typedef {{ categoryId: string, name: string, color: string, total: number, percent: number, count: number }} CategoryTotal
@@ -8,10 +8,8 @@ import { mockRequest } from './request.js'
  *   totals: { income: number, expense: number, result: number },
  *   expenses: CategoryTotal[], incomes: CategoryTotal[]
  * }} CategoryReport
- * @typedef {{
- *   month: string, income: number, expense: number, result: number, savingsRate: number | null,
- *   topCategories: CategoryTotal[], variation: { income: number, expense: number } | null
- * }} MonthComparison
+ * @typedef {ReturnType<typeof import('../utils/finance/reports.js').calcMonthComparison>[number]} MonthComparison
+ *   indicadores do mês e a variação em relação ao mês anterior da seleção
  */
 
 export const reportService = {
@@ -27,11 +25,17 @@ export const reportService = {
   },
 
   /**
-   * GET /reports/compare?months= — RF18, de 2 a 6 meses. Os cálculos entram na FE24.
-   * @param {string[]} _months meses "AAAA-MM"
-   * @returns {Promise<MonthComparison[]>}
+   * GET /reports/compare?months= — RF18, de 2 a 6 meses, com a variação em relação ao anterior.
+   * @param {string[]} months meses "AAAA-MM"
+   * @returns {Promise<MonthComparison[]>} 400 se vierem menos de 2 ou mais de 6 meses
    */
-  compare(_months) {
-    return mockRequest(() => [])
+  compare(months) {
+    return mockRequest(({ data }) => {
+      const unique = [...new Set(months)]
+      if (unique.length < 2 || unique.length > 6) {
+        assertValid({ months: 'Escolha de 2 a 6 meses.' })
+      }
+      return calcMonthComparison(data.transactions, categoriesOf(data), unique)
+    })
   },
 }
