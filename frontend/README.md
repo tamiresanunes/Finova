@@ -38,8 +38,10 @@ A aplicação abre em http://localhost:5173.
 
 ```
 src/
+├── alerts/          # Lista de alertas e sino do cabeçalho
 ├── auth/            # Sessão do usuário (AuthProvider, useAuth)
 ├── components/      # Componentes reutilizáveis (Button, Card, Modal, PageHeader...)
+├── insights/        # Bloco de insights (Relatórios e Dashboard)
 ├── layouts/         # Estruturas de página (AppLayout com menu lateral, AuthLayout)
 ├── mocks/           # Banco simulado no localStorage e dados iniciais
 ├── pages/           # Uma pasta por tela (Dashboard, Transacoes, Metas...)
@@ -49,7 +51,7 @@ src/
 ├── styles/          # Tokens de cores e tipografia, reset e estilos globais
 ├── test/            # Configuração dos testes
 ├── transactions/    # Formulário de transação, aberto de qualquer tela (useTransactionForm)
-└── utils/           # Funções de apoio (formatação de valores e datas)
+└── utils/           # Formatação, datas, períodos e regras de cálculo (utils/finance)
 ```
 
 Novas pastas só são criadas quando uma issue precisar delas.

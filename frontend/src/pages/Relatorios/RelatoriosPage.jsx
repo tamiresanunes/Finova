@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
 import SegmentedControl from '../../components/SegmentedControl/SegmentedControl.jsx'
+import InsightsCard from '../../insights/InsightsCard.jsx'
+import { monthOf, today } from '../../utils/date.js'
 import CategoryReportView from './CategoryReportView.jsx'
 import MonthComparisonView from './MonthComparisonView.jsx'
 import './RelatoriosPage.css'
@@ -18,6 +20,10 @@ export default function RelatoriosPage() {
   return (
     <>
       <PageHeader title="Relatórios" subtitle="Análise detalhada das suas finanças" />
+
+      <div className="report-insights">
+        <InsightsCard title="Insights do mês" month={monthOf(today())} today={today()} />
+      </div>
 
       <SegmentedControl
         className="report-tabs"
