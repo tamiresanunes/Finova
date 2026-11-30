@@ -37,7 +37,7 @@ const STATUS_FILTERS = [
  * A aba e o filtro ficam na URL (?tipo=receber&status=vencidas).
  */
 export default function ContasPage() {
-  const { status, bills, categories, mutate, reload } = useData()
+  const { status, bills, categories, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   // undefined = fechado; null = nova conta; objeto = edição
@@ -99,18 +99,6 @@ export default function ContasPage() {
         ))}
       </div>
     )
-  } else if (status === 'error') {
-    content = (
-      <EmptyState
-        icon="alertCircle"
-        title="Não foi possível carregar as contas"
-        action={
-          <Button variant="secondary" onClick={() => reload().catch(() => {})}>
-            Tentar novamente
-          </Button>
-        }
-      />
-    )
   } else if (bills.length === 0) {
     content = (
       <EmptyState
@@ -160,6 +148,15 @@ export default function ContasPage() {
               statusFilter.status
                 ? `Nenhuma conta ${tab.label.toLowerCase()} em "${statusFilter.label}"`
                 : `Nenhuma conta ${tab.label.toLowerCase()}`
+            }
+            action={
+              statusFilter.status ? (
+                <Button variant="secondary" onClick={() => setParam('status', 'todas', 'todas')}>
+                  Ver todas
+                </Button>
+              ) : (
+                newButton
+              )
             }
           />
         ) : (
