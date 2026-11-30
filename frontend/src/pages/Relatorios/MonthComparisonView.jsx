@@ -10,6 +10,15 @@ import { addMonths, formatMonth, monthOf, today } from '../../utils/date.js'
 import { calcMonthComparison } from '../../utils/finance/index.js'
 import { formatCurrency, formatPercent } from '../../utils/format.js'
 
+import ExportMenu from './ExportMenu.jsx'
+import {
+  buildComparisonCsv,
+  buildComparisonPdf,
+  comparisonRange,
+  downloadFile,
+  reportFileName,
+} from './exportReport.js'
+
 const ComparisonChart = lazy(() => import('./ComparisonChart.jsx'))
 
 const MIN_MONTHS = 2
@@ -77,11 +86,30 @@ export default function MonthComparisonView() {
 
   const rows = calcMonthComparison(transactions, categories, selected)
 
+  // Exporta a tabela comparativa dos meses que estão na tela
+  async function exportComparison(format) {
+    const { from, to } = comparisonRange(rows.map((row) => row.month))
+    if (format === 'csv') {
+      downloadFile(
+        buildComparisonCsv(rows),
+        reportFileName(from, to, 'csv'),
+        'text/csv;charset=utf-8',
+      )
+    } else {
+      const doc = await buildComparisonPdf(rows)
+      doc.save(reportFileName(from, to, 'pdf'))
+    }
+  }
+
   if (status === 'loading') return <Skeleton variant="rect" height={320} />
 
   return (
     <div className="report">
-      <Card title="Meses comparados" titleAs="h2">
+      <Card
+        title="Meses comparados"
+        titleAs="h2"
+        actions={<ExportMenu onExport={exportComparison} />}
+      >
         <ul className="month-chips" aria-label="Meses comparados">
           {selected.map((month) => (
             <li key={month} className="month-chips__item">

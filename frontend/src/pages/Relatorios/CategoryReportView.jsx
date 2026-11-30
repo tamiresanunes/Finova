@@ -12,6 +12,14 @@ import { today } from '../../utils/date.js'
 import { calcCategoryReport } from '../../utils/finance/index.js'
 import { formatCurrency, formatDate, formatPercent } from '../../utils/format.js'
 import { PERIODS, periodOf } from '../../utils/period.js'
+import ExportMenu from './ExportMenu.jsx'
+import {
+  buildCategoryCsv,
+  buildCategoryPdf,
+  downloadFile,
+  reportFileName,
+  reportTransactions,
+} from './exportReport.js'
 
 // O Recharts só é baixado quando a página de relatórios abre
 const CategoryBarChart = lazy(() => import('./CategoryBarChart.jsx'))
@@ -83,6 +91,21 @@ export default function CategoryReportView() {
   const showCustom = period === 'personalizado' || searchParams.has('personalizado')
   const report = rangeError ? null : calcCategoryReport(transactions, categories, from, to)
   const hasData = report && (report.expenses.length > 0 || report.incomes.length > 0)
+
+  // RN20.2: exporta o mesmo período e os mesmos dados da tela
+  async function exportReport(format) {
+    const rows = reportTransactions(transactions, categories, from, to)
+    if (format === 'csv') {
+      downloadFile(
+        buildCategoryCsv(rows),
+        reportFileName(from, to, 'csv'),
+        'text/csv;charset=utf-8',
+      )
+    } else {
+      const doc = await buildCategoryPdf({ from, to, report, transactions: rows })
+      doc.save(reportFileName(from, to, 'pdf'))
+    }
+  }
 
   let content
   if (status === 'loading') {
@@ -174,6 +197,9 @@ export default function CategoryReportView() {
         <p className="report-period__summary">
           {formatDate(from)} a {formatDate(to)}
         </p>
+        <div className="report-period__export">
+          <ExportMenu disabled={!hasData} onExport={exportReport} />
+        </div>
       </section>
 
       {content}
