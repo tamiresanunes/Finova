@@ -61,3 +61,70 @@ export function calcCategoryReport(transactions, categories, from, to) {
   const expense = sumMoney(expenses.map((row) => row.total))
   return { totals: { income, expense, result: sumMoney([income, -expense]) }, expenses, incomes }
 }
+
+const lastDayOf = (month) => {
+  const [year, monthNumber] = month.split('-').map(Number)
+  return `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}`
+}
+
+/** Variação absoluta e percentual (null quando o valor anterior é zero). */
+const variation = (current, previous) => ({
+  absolute: sumMoney([current, -previous]),
+  percent: previous !== 0 ? ((current - previous) / Math.abs(previous)) * 100 : null,
+})
+
+/**
+ * RF18: os mesmos indicadores para cada mês (RN18.1), em ordem cronológica, com a variação
+ * em relação ao mês anterior da seleção. Mês sem dados aparece com zeros.
+ *
+ * @param {object[]} transactions
+ * @param {object[]} categories
+ * @param {string[]} months "AAAA-MM"
+ * @returns {{
+ *   month: string, income: number, expense: number, result: number,
+ *   savingsRate: number | null, topCategories: CategoryTotal[],
+ *   variation: null | {
+ *     income: { absolute: number, percent: number | null },
+ *     expense: { absolute: number, percent: number | null },
+ *     result: { absolute: number, percent: number | null },
+ *     savingsRate: number | null,
+ *   },
+ * }[]}  `savingsRate` = resultado ÷ receitas, em % (null sem receitas);
+ *   a variação da taxa de poupança é em pontos percentuais
+ */
+export function calcMonthComparison(transactions, categories, months) {
+  const sorted = [...new Set(months)].sort()
+  const rows = sorted.map((month) => {
+    const { totals, expenses } = calcCategoryReport(
+      transactions,
+      categories,
+      `${month}-01`,
+      lastDayOf(month),
+    )
+    return {
+      month,
+      income: totals.income,
+      expense: totals.expense,
+      result: totals.result,
+      savingsRate: totals.income > 0 ? (totals.result / totals.income) * 100 : null,
+      topCategories: expenses.slice(0, 5),
+    }
+  })
+
+  return rows.map((row, index) => {
+    const previous = rows[index - 1]
+    if (!previous) return { ...row, variation: null }
+    return {
+      ...row,
+      variation: {
+        income: variation(row.income, previous.income),
+        expense: variation(row.expense, previous.expense),
+        result: variation(row.result, previous.result),
+        savingsRate:
+          row.savingsRate === null || previous.savingsRate === null
+            ? null
+            : row.savingsRate - previous.savingsRate,
+      },
+    }
+  })
+}

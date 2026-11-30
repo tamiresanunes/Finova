@@ -38,3 +38,123 @@
   flex-shrink: 0;
   border-radius: var(--radius-full);
 }
+
+.report-tabs {
+  margin-bottom: var(--space-5);
+}
+
+.report-period__summary {
+  align-self: end;
+  padding-bottom: var(--space-2);
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Comparação entre meses ---------- */
+.month-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-chips__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.month-chips__name::first-letter {
+  text-transform: uppercase;
+}
+
+.month-chips__remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  color: inherit;
+}
+
+.month-chips__remove:hover:not(:disabled) {
+  background-color: var(--color-card);
+}
+
+.month-chips__remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.month-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.month-add .button {
+  margin-top: 22px;
+}
+
+.comparison-table th[scope='col']::first-letter {
+  text-transform: uppercase;
+}
+
+.comparison-table__label {
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.comparison-table__value {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+}
+
+.variation {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.top-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-5);
+}
+
+.top-categories__month {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-body);
+}
+
+.top-categories__month::first-letter {
+  text-transform: uppercase;
+}
+
+.top-categories__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-body-secondary);
+}
+
+.top-categories__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
