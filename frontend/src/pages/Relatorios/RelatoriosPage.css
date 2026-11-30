@@ -208,3 +208,7 @@
   font-size: var(--font-size-body-secondary);
   color: var(--color-text-secondary);
 }
+
+.report-insights {
+  margin-bottom: var(--space-5);
+}
