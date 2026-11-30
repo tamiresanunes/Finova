@@ -1,3 +1,5 @@
+import { categoriesOf } from '../mocks/db.js'
+import { calcCategoryReport } from '../utils/finance/index.js'
 import { mockRequest } from './request.js'
 
 /**
@@ -14,16 +16,14 @@ import { mockRequest } from './request.js'
 
 export const reportService = {
   /**
-   * GET /reports/categories?from=&to= — RF17 e RF19. Os cálculos entram na FE23.
-   * @param {{ from: string, to: string }} _params datas "AAAA-MM-DD"
+   * GET /reports/categories?from=&to= — RF17 e RF19 (sem os aportes e resgates de metas).
+   * @param {{ from: string, to: string }} params datas "AAAA-MM-DD"
    * @returns {Promise<CategoryReport>}
    */
-  categories(_params) {
-    return mockRequest(() => ({
-      totals: { income: 0, expense: 0, result: 0 },
-      expenses: [],
-      incomes: [],
-    }))
+  categories({ from, to }) {
+    return mockRequest(({ data }) =>
+      calcCategoryReport(data.transactions, categoriesOf(data), from, to),
+    )
   },
 
   /**
