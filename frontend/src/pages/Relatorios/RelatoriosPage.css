@@ -1,0 +1,40 @@
+.report-period {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 220px));
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.report {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.report__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+.report__note {
+  font-size: var(--font-size-body-secondary);
+  color: var(--color-text-secondary);
+}
+
+.report-chart {
+  margin: 0;
+  min-width: 0;
+}
+
+.report-category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.report-category__dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
