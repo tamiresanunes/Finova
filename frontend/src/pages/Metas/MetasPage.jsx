@@ -30,7 +30,7 @@ const matchesFilter = (filter, goal) =>
 
 /** RF14 a RF16: metas em cards, com progresso e status que se atualizam sozinhos. */
 export default function MetasPage() {
-  const { status, goals, mutate, reload } = useData()
+  const { status, goals, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   // undefined = fechado; null = nova meta; objeto = edição
@@ -81,18 +81,6 @@ export default function MetasPage() {
         ))}
       </div>
     )
-  } else if (status === 'error') {
-    content = (
-      <EmptyState
-        icon="alertCircle"
-        title="Não foi possível carregar as metas"
-        action={
-          <Button variant="secondary" onClick={() => reload().catch(() => {})}>
-            Tentar novamente
-          </Button>
-        }
-      />
-    )
   } else if (goals.length === 0) {
     content = (
       <EmptyState
@@ -128,7 +116,15 @@ export default function MetasPage() {
                 ? 'Todas as suas metas foram concluídas. Que tal uma nova?'
                 : undefined
             }
-            action={filter === 'ativas' ? newButton : undefined}
+            action={
+              filter === 'ativas' ? (
+                newButton
+              ) : (
+                <Button variant="secondary" onClick={() => setSearchParams({})}>
+                  Ver metas ativas
+                </Button>
+              )
+            }
           />
         ) : (
           <div className="goals-grid">
@@ -193,6 +189,10 @@ export default function MetasPage() {
         <ContributionHistory
           goal={withStatus.find((g) => g.id === historyOf)}
           onClose={() => setHistoryOf(null)}
+          onAdd={() => {
+            setContributing({ goalId: historyOf, kind: 'APORTE' })
+            setHistoryOf(null)
+          }}
         />
       )}
 

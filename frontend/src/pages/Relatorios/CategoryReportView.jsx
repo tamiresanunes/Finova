@@ -1,5 +1,6 @@
 import { lazy, Suspense, useDeferredValue } from 'react'
 import { useSearchParams } from 'react-router'
+import Button from '../../components/Button/Button.jsx'
 import Card from '../../components/Card/Card.jsx'
 import DateInput from '../../components/DateInput/DateInput.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
@@ -8,6 +9,7 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import StatCard from '../../components/StatCard/StatCard.jsx'
 import Table from '../../components/Table/Table.jsx'
 import { useData } from '../../store/useData.js'
+import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { today } from '../../utils/date.js'
 import { calcCategoryReport } from '../../utils/finance/index.js'
 import { formatCurrency, formatDate, formatPercent } from '../../utils/format.js'
@@ -63,6 +65,7 @@ function CategoryTable({ caption, rows }) {
 /** RF17 e RF19: receitas e despesas por categoria no período escolhido (fica na URL). */
 export default function CategoryReportView() {
   const { status, transactions, categories } = useData()
+  const { openTransactionForm } = useTransactionForm()
   const [searchParams, setSearchParams] = useSearchParams()
   const showChart = useDeferredValue(true, false)
   const currentDay = today()
@@ -118,6 +121,11 @@ export default function CategoryReportView() {
         icon="reports"
         title="Nenhuma transação neste período"
         description="Escolha outro período ou cadastre transações para ver o relatório."
+        action={
+          <Button variant="secondary" onClick={() => openTransactionForm()}>
+            Nova transação
+          </Button>
+        }
       />
     )
   } else {

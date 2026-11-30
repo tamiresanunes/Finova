@@ -29,7 +29,7 @@ const PAGE_SIZE = 20
  * Os filtros ficam na URL (?de=...&ate=...), então continuam ao recarregar.
  */
 export default function TransacoesPage() {
-  const { status, transactions, categories, reload } = useData()
+  const { status, transactions, categories } = useData()
   const { openTransactionForm, confirmDeleteTransaction } = useTransactionForm()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = readFilters(searchParams)
@@ -153,19 +153,6 @@ export default function TransacoesPage() {
           <Skeleton key={index} height={40} />
         ))}
       </div>
-    )
-  } else if (status === 'error') {
-    content = (
-      <EmptyState
-        icon="alertCircle"
-        title="Não foi possível carregar as transações"
-        description="Verifique sua conexão e tente de novo."
-        action={
-          <Button variant="secondary" onClick={() => reload().catch(() => {})}>
-            Tentar novamente
-          </Button>
-        }
-      />
     )
   } else if (transactions.length === 0) {
     content = (
