@@ -48,3 +48,8 @@
     background-image: none;
   }
 }
+
+[data-motion='off'] .skeleton {
+  animation: none;
+  background-image: none;
+}
