@@ -10,7 +10,9 @@ import {
   billService,
   budgetService,
   categoryService,
+  DEFAULT_SETTINGS,
   goalService,
+  settingsService,
   transactionService,
 } from './index.js'
 import { mockToken } from './request.js'
@@ -67,7 +69,7 @@ describe('authService', () => {
       email: DEMO_USER.email,
       password: DEMO_USER.password,
     })
-    expect(session).toEqual({
+    expect(session).toMatchObject({
       user: { id: DEMO_USER.id, name: DEMO_USER.name, email: DEMO_USER.email },
       token: mockToken(DEMO_USER.id),
     })
@@ -426,5 +428,57 @@ describe('alertService', () => {
     expect(loadDb().userData[DEMO_USER.id].dismissedAlerts).toEqual([
       'conta-vencida:bill-1:2026-11',
     ])
+  })
+
+  it('não traz os tipos de aviso desligados em Configurações', async () => {
+    expect((await alertService.list()).some((a) => a.rule === 'meta-risco')).toBe(true)
+    await settingsService.update({ goalReminders: false })
+    const alerts = await alertService.list()
+    expect(alerts.some((a) => a.rule === 'meta-risco')).toBe(false)
+    expect(alerts.some((a) => a.rule.startsWith('conta-'))).toBe(true) // contas sempre avisam
+  })
+})
+
+describe('settingsService', () => {
+  it('começa com as preferências padrão e salva só o que mudou', async () => {
+    expect(await settingsService.get()).toEqual(DEFAULT_SETTINGS)
+    const saved = await settingsService.update({ hideBalances: true })
+    expect(saved).toEqual({ ...DEFAULT_SETTINGS, hideBalances: true })
+    expect(await settingsService.get()).toEqual(saved)
+  })
+
+  it('recusa preferência desconhecida ou valor que não é sim/não', async () => {
+    await expect(settingsService.update({ tema: true })).rejects.toMatchObject({ status: 400 })
+    await expect(settingsService.update({ animations: 'não' })).rejects.toMatchObject({
+      status: 400,
+    })
+  })
+})
+
+describe('authService.updateProfile', () => {
+  const profile = {
+    name: 'Ana Lima',
+    email: 'ana@finova.app',
+    phone: '(51) 98888-7777',
+    city: 'Porto Alegre',
+  }
+
+  it('salva nome, e-mail, telefone e cidade', async () => {
+    const user = await authService.updateProfile(profile)
+    expect(user).toMatchObject(profile)
+    expect(await authService.me()).toMatchObject(profile)
+  })
+
+  it('valida os campos e não deixa usar o e-mail de outra conta', async () => {
+    await expect(
+      authService.updateProfile({ name: ' ', email: 'x', phone: '123' }),
+    ).rejects.toMatchObject({
+      status: 400,
+      fields: { name: expect.any(String), email: expect.any(String), phone: expect.any(String) },
+    })
+    await authService.register({ name: 'Bruno', email: 'b@x.com', password: '12345678' })
+    await expect(authService.updateProfile({ ...profile, email: 'B@x.com' })).rejects.toMatchObject(
+      { status: 409 },
+    )
   })
 })
