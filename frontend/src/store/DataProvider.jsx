@@ -6,7 +6,9 @@ import {
   budgetService,
   categoryService,
   goalService,
+  settingsService,
   transactionService,
+  DEFAULT_SETTINGS,
 } from '../services/index.js'
 import { monthOf, today } from '../utils/date.js'
 import { DataContext } from './DataContext.js'
@@ -20,6 +22,7 @@ const initialState = {
   bills: [],
   budgets: [],
   alerts: [],
+  settings: DEFAULT_SETTINGS,
 }
 
 function reducer(state, action) {
@@ -43,17 +46,28 @@ export default function DataProvider({ children }) {
 
   const reload = useCallback(async () => {
     try {
-      const [categories, transactions, goals, bills, budgets, alerts] = await Promise.all([
-        categoryService.list(),
-        transactionService.list({ pageSize: 0 }),
-        goalService.list(),
-        billService.list(),
-        budgetService.list(monthOf(today())), // limites do mês atual
-        alertService.list(), // alertas ativos, sem os dispensados
-      ])
+      const [categories, transactions, goals, bills, budgets, alerts, settings] = await Promise.all(
+        [
+          categoryService.list(),
+          transactionService.list({ pageSize: 0 }),
+          goalService.list(),
+          billService.list(),
+          budgetService.list(monthOf(today())), // limites do mês atual
+          alertService.list(), // alertas ativos, sem os dispensados e os desligados
+          settingsService.get(),
+        ],
+      )
       dispatch({
         type: 'loaded',
-        data: { categories, transactions: transactions.items, goals, bills, budgets, alerts },
+        data: {
+          categories,
+          transactions: transactions.items,
+          goals,
+          bills,
+          budgets,
+          alerts,
+          settings,
+        },
       })
     } catch (error) {
       dispatch({ type: 'failed', error })
