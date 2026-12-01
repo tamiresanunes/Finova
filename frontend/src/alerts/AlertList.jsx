@@ -34,6 +34,7 @@ export default function AlertList({ alerts, onNavigate }) {
     setDismissing(alert.key)
     try {
       await mutate(() => alertService.dismiss(alert.key))
+      toast.success('Alerta dispensado. Ele não volta neste mês.')
     } catch {
       toast.error('Não foi possível dispensar o alerta. Tente novamente.')
     } finally {

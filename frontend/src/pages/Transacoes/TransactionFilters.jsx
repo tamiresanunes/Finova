@@ -5,7 +5,8 @@ import Icon from '../../components/Icon/Icon.jsx'
 import Input from '../../components/Input/Input.jsx'
 import MoneyInput from '../../components/MoneyInput/MoneyInput.jsx'
 import Select from '../../components/Select/Select.jsx'
-import { PERIODS, hasActiveFilters, isAmountRangeValid, periodOf } from './filterTransactions.js'
+import { PERIODS, periodOf } from '../../utils/period.js'
+import { hasActiveFilters, isAmountRangeValid } from './filterTransactions.js'
 
 const SEARCH_DELAY_MS = 300
 

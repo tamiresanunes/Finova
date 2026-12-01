@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-  DEFAULT_SORT,
-  applyFilters,
-  filtersToParams,
-  periodOf,
-  PERIODS,
-  readFilters,
-} from './filterTransactions.js'
+import { DEFAULT_SORT, applyFilters, filtersToParams, readFilters } from './filterTransactions.js'
+import { PERIODS, periodOf } from '../../utils/period.js'
 
 const TODAY = '2026-11-25'
 const range = (value) => PERIODS.find((p) => p.value === value).range(TODAY)

@@ -4,7 +4,9 @@ import { useAuth } from '../../auth/useAuth.js'
 import Button from '../../components/Button/Button.jsx'
 import AlertsBell from '../../alerts/AlertsBell.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import { PATHS } from '../../routes/paths.js'
+import { useData } from '../../store/useData.js'
 import Sidebar from './Sidebar.jsx'
 import './AppLayout.css'
 
@@ -26,6 +28,7 @@ function readCollapsed() {
 export default function AppLayout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const { status, reload } = useData()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -96,7 +99,8 @@ export default function AppLayout() {
         </header>
 
         <main id="conteudo" className="app-layout__content" tabIndex={-1}>
-          <Outlet />
+          {/* Se os dados não carregarem, nenhuma tela funciona: mostra a falha e a nova tentativa */}
+          {status === 'error' ? <LoadError onRetry={reload} /> : <Outlet />}
         </main>
       </div>
     </div>

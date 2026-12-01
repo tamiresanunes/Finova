@@ -72,11 +72,10 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-  opacity: 0.85;
 }
 
 .alert-item__dismiss:hover:not(:disabled) {
-  opacity: 1;
+  text-decoration-thickness: 2px;
 }
 
 .alert-item__dismiss:disabled {

@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import Card from '../../components/Card/Card.jsx'
+import Button from '../../components/Button/Button.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { PATHS } from '../../routes/paths.js'
+import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
 
 const LIMIT = 5
@@ -12,6 +14,7 @@ const LIMIT = 5
  * @param {{ transactions: object[], categories: object[], loading: boolean }} props
  */
 export default function RecentTransactions({ transactions, categories, loading }) {
+  const { openTransactionForm } = useTransactionForm()
   const categoryById = new Map(categories.map((c) => [c.id, c]))
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -25,7 +28,12 @@ export default function RecentTransactions({ transactions, categories, loading }
       <EmptyState
         compact
         title="Nenhuma transação ainda"
-        description="Use o botão “Nova transação” para cadastrar a primeira."
+        description="Cadastre a primeira receita ou despesa para começar."
+        action={
+          <Button size="sm" variant="secondary" onClick={() => openTransactionForm()}>
+            Nova transação
+          </Button>
+        }
       />
     )
   } else {

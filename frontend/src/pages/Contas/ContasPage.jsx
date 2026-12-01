@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
+import SegmentedControl from '../../components/SegmentedControl/SegmentedControl.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import StatCard from '../../components/StatCard/StatCard.jsx'
 import { useToast } from '../../components/Toast/useToast.js'
@@ -31,30 +32,12 @@ const STATUS_FILTERS = [
   { value: 'pagas', label: 'Pagas', status: BILL_STATUS.PAID },
 ]
 
-function SegmentedFilter({ label, options, value, onChange }) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className="segmented__option"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 /**
  * RF25 a RF27: contas a pagar e a receber, com status, filtros e pagamento.
  * A aba e o filtro ficam na URL (?tipo=receber&status=vencidas).
  */
 export default function ContasPage() {
-  const { status, bills, categories, mutate, reload } = useData()
+  const { status, bills, categories, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   // undefined = fechado; null = nova conta; objeto = edição
@@ -116,18 +99,6 @@ export default function ContasPage() {
         ))}
       </div>
     )
-  } else if (status === 'error') {
-    content = (
-      <EmptyState
-        icon="alertCircle"
-        title="Não foi possível carregar as contas"
-        action={
-          <Button variant="secondary" onClick={() => reload().catch(() => {})}>
-            Tentar novamente
-          </Button>
-        }
-      />
-    )
   } else if (bills.length === 0) {
     content = (
       <EmptyState
@@ -155,13 +126,13 @@ export default function ContasPage() {
         </div>
 
         <div className="bills-toolbar">
-          <SegmentedFilter
+          <SegmentedControl
             label="Tipo de conta"
             options={TABS}
             value={tab.value}
             onChange={(value) => setParam('tipo', value, 'pagar')}
           />
-          <SegmentedFilter
+          <SegmentedControl
             label="Status"
             options={STATUS_FILTERS}
             value={statusFilter.value}
@@ -177,6 +148,15 @@ export default function ContasPage() {
               statusFilter.status
                 ? `Nenhuma conta ${tab.label.toLowerCase()} em "${statusFilter.label}"`
                 : `Nenhuma conta ${tab.label.toLowerCase()}`
+            }
+            action={
+              statusFilter.status ? (
+                <Button variant="secondary" onClick={() => setParam('status', 'todas', 'todas')}>
+                  Ver todas
+                </Button>
+              ) : (
+                newButton
+              )
             }
           />
         ) : (

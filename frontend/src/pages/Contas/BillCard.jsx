@@ -86,7 +86,7 @@ export default function BillCard({ bill, status, category, today, onPay, onEdit,
             variant="secondary"
             size="sm"
             icon={<Icon name="checkCircle" size={16} />}
-            aria-label={`Marcar ${bill.description} como ${toPay ? 'paga' : 'recebida'}`}
+            aria-label={`${toPay ? 'Marcar como paga' : 'Marcar como recebida'}: ${bill.description}`}
             onClick={onPay}
           >
             {toPay ? 'Marcar como paga' : 'Marcar como recebida'}

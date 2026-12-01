@@ -1,5 +1,5 @@
 import { lazy, Suspense, useDeferredValue } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth.js'
 import Button from '../../components/Button/Button.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
@@ -9,6 +9,8 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useData } from '../../store/useData.js'
 import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { monthOf, today } from '../../utils/date.js'
+import InsightsCard from '../../insights/InsightsCard.jsx'
+import { PATHS } from '../../routes/paths.js'
 import AlertsCard from './AlertsCard.jsx'
 import GoalsSummary from './GoalsSummary.jsx'
 import RecentTransactions from './RecentTransactions.jsx'
@@ -93,6 +95,12 @@ export default function DashboardPage() {
               />,
             )}
             <GoalsSummary goals={goals} today={currentDay} loading={loading} />
+            <InsightsCard
+              month={month}
+              today={currentDay}
+              limit={2}
+              actions={<Link to={PATHS.relatorios}>Ver todos</Link>}
+            />
           </div>
         </div>
       </div>

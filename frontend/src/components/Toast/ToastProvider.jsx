@@ -77,11 +77,11 @@ export default function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
-        <div className="toast-viewport" aria-label="Notificações">
+        <section className="toast-viewport" aria-label="Notificações">
           {toasts.map((toast) => (
             <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
           ))}
-        </div>,
+        </section>,
         document.body,
       )}
     </ToastContext.Provider>
