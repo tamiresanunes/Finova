@@ -99,7 +99,7 @@ describe('metas no dashboard', () => {
     withRouter(<GoalsSummary goals={[goal('Concluída', 1000)]} today={TODAY} loading={false} />)
 
     expect(screen.getByText('Nenhuma meta ativa')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Criar meta' })).toHaveAttribute('href', '/metas')
+    expect(screen.getByRole('link', { name: 'Criar meta' })).toHaveAttribute('href', '/metas?nova')
     expect(screen.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/metas')
   })
 })
