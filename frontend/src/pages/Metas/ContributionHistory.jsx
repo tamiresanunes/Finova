@@ -17,9 +17,9 @@ const describe = (c) =>
 /**
  * Histórico de aportes e resgates de uma meta, do mais recente para o mais antigo.
  * Excluir um item também exclui a transação ligada a ele.
- * @param {{ goal: object, onClose: () => void }} props
+ * @param {{ goal: object, onClose: () => void, onAdd: () => void }} props
  */
-export default function ContributionHistory({ goal, onClose }) {
+export default function ContributionHistory({ goal, onClose, onAdd }) {
   const { mutate } = useData()
   const toast = useToast()
   const [items, setItems] = useState(null)
@@ -63,6 +63,11 @@ export default function ContributionHistory({ goal, onClose }) {
         compact
         title="Nenhum aporte ainda"
         description="Os aportes e resgates desta meta aparecem aqui."
+        action={
+          <Button variant="secondary" onClick={onAdd}>
+            Adicionar aporte
+          </Button>
+        }
       />
     )
   } else {

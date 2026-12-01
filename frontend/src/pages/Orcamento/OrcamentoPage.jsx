@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import MonthSelector from '../../components/MonthSelector/MonthSelector.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
@@ -89,17 +90,7 @@ export default function OrcamentoPage() {
 
   let content
   if (loadError) {
-    content = (
-      <EmptyState
-        icon="alertCircle"
-        title="Não foi possível carregar o orçamento"
-        action={
-          <Button variant="secondary" onClick={refresh}>
-            Tentar novamente
-          </Button>
-        }
-      />
-    )
+    content = <LoadError title="Não foi possível carregar o orçamento" onRetry={refresh} />
   } else if (!budgets) {
     content = <Skeleton variant="rect" height={280} />
   } else if (editing) {

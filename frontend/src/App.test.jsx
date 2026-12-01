@@ -7,9 +7,10 @@ import AuthProvider from './auth/AuthProvider.jsx'
 import ToastProvider from './components/Toast/ToastProvider.jsx'
 
 const SESSION_KEY = 'finova:session'
+// Usuário de demonstração do banco simulado, para os dados carregarem de verdade
 const session = {
-  user: { id: '1', name: 'Ana Souza', email: 'ana@exemplo.com' },
-  token: 'mock',
+  user: { id: 'user-demo', name: 'Ana Souza', email: 'demo@finova.app' },
+  token: 'mock-token-user-demo',
 }
 
 function renderApp(path, { loggedIn = false } = {}) {

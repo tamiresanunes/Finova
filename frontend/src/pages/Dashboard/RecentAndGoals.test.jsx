@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import TransactionFormProvider from '../../transactions/TransactionFormProvider.jsx'
 import GoalsSummary from './GoalsSummary.jsx'
 import RecentTransactions from './RecentTransactions.jsx'
 
@@ -32,7 +33,12 @@ const goal = (name, accumulated, overrides = {}) => ({
   ...overrides,
 })
 
-const withRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
+const withRouter = (ui) =>
+  render(
+    <MemoryRouter>
+      <TransactionFormProvider>{ui}</TransactionFormProvider>
+    </MemoryRouter>,
+  )
 const items = (name) => within(screen.getByRole('region', { name })).queryAllByRole('listitem')
 
 describe('últimas transações', () => {
