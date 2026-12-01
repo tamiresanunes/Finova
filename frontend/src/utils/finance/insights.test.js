@@ -4,6 +4,8 @@ import { INSIGHT_TYPE, generateInsights } from './insights.js'
 
 const MONTH = '2026-11'
 const TODAY = '2026-11-20'
+// Dia depois do fim do mês analisado: o mês já está fechado e a média não é proporcional
+const CLOSED = '2026-12-10'
 
 const categories = [
   { id: 'salario', name: 'Salário', type: 'ENTRADA', isSystem: false },
@@ -40,32 +42,55 @@ describe('generateInsights', () => {
     ]
 
     it('avisa quando o gasto sobe pelo menos 15% e R$ 50 acima da média', () => {
-      const insights = run([...history, tx('2026-11-10', 'SAIDA', 540, 'mercado')])
+      const insights = run([...history, tx('2026-11-10', 'SAIDA', 540, 'mercado')], {
+        today: CLOSED,
+      })
       const [variation] = ofType(insights, INSIGHT_TYPE.CATEGORY_VARIATION)
       expect(variation.message).toContain('35% a mais em Alimentação')
       expect(variation.impact).toBe(140)
     })
 
     it('elogia quando o gasto cai pelo menos 15% e R$ 50', () => {
-      const insights = run([
-        ...history,
-        tx('2026-11-10', 'SAIDA', 400, 'mercado'),
-        tx('2026-11-12', 'SAIDA', 240, 'carro'),
-      ])
+      const insights = run(
+        [
+          ...history,
+          tx('2026-11-10', 'SAIDA', 400, 'mercado'),
+          tx('2026-11-12', 'SAIDA', 240, 'carro'),
+        ],
+        { today: CLOSED },
+      )
       const [positive] = ofType(insights, INSIGHT_TYPE.POSITIVE)
       expect(positive.message).toContain('reduziu Transporte em 20%')
     })
 
     it('ignora variações abaixo de 15% ou de R$ 50', () => {
-      const small = run([...history, tx('2026-11-10', 'SAIDA', 440, 'mercado')]) // +10%
+      const small = run([...history, tx('2026-11-10', 'SAIDA', 440, 'mercado')], { today: CLOSED }) // +10%
       expect(ofType(small, INSIGHT_TYPE.CATEGORY_VARIATION)).toEqual([])
 
-      const cheap = run([
-        tx('2026-09-10', 'SAIDA', 100, 'mercado'),
-        tx('2026-10-10', 'SAIDA', 100, 'mercado'),
-        tx('2026-11-10', 'SAIDA', 140, 'mercado'), // +40%, mas só R$ 40
-      ])
+      const cheap = run(
+        [
+          tx('2026-09-10', 'SAIDA', 100, 'mercado'),
+          tx('2026-10-10', 'SAIDA', 100, 'mercado'),
+          tx('2026-11-10', 'SAIDA', 140, 'mercado'), // +40%, mas só R$ 40
+        ],
+        { today: CLOSED },
+      )
       expect(ofType(cheap, INSIGHT_TYPE.CATEGORY_VARIATION)).toEqual([])
+    })
+
+    it('no mês atual, compara com a média proporcional e só a partir do 7º dia', () => {
+      // Dia 15 de 30: a média proporcional de Alimentação é 200
+      const middle = run([...history, tx('2026-11-10', 'SAIDA', 300, 'mercado')], {
+        today: '2026-11-15',
+      })
+      const [variation] = ofType(middle, INSIGHT_TYPE.CATEGORY_VARIATION)
+      expect(variation.message).toContain(
+        '50% a mais em Alimentação que sua média para esta altura do mês',
+      )
+
+      // Dia 1º: ainda sem gastos, mas isso não é economia
+      const start = run(history, { today: '2026-11-01' })
+      expect(ofType(start, INSIGHT_TYPE.POSITIVE)).toEqual([])
     })
 
     it('precisa de 2 meses de histórico', () => {
