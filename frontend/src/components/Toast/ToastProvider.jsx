@@ -77,7 +77,7 @@ export default function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       {createPortal(
-        <section className="toast-viewport" aria-label="Notificações">
+        <section className="toast-viewport" aria-label="Mensagens do sistema">
           {toasts.map((toast) => (
             <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
           ))}

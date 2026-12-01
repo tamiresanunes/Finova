@@ -19,6 +19,15 @@ export default function AuthProvider({ children }) {
     setSession(null)
   }, [])
 
+  // Depois de editar o perfil: o nome novo aparece na hora (ex.: "Olá, ..." no Dashboard)
+  const updateUser = useCallback((user) => {
+    setSession((current) => {
+      const next = { ...current, user }
+      writeSession(next)
+      return next
+    })
+  }, [])
+
   const value = useMemo(
     () => ({
       user: session?.user ?? null,
@@ -26,8 +35,9 @@ export default function AuthProvider({ children }) {
       isAuthenticated: Boolean(session),
       signIn,
       signOut,
+      updateUser,
     }),
-    [session, signIn, signOut],
+    [session, signIn, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
