@@ -182,7 +182,11 @@ export default function MonthComparisonView() {
                     {indicator.label}
                   </th>
                   {rows.map((row) => (
-                    <td key={row.month} className="table__td table__cell--right">
+                    <td
+                      key={row.month}
+                      className="table__td table__cell--right"
+                      data-label={formatMonth(row.month)}
+                    >
                       <span className="comparison-table__value">
                         {formatValue(indicator, row[indicator.key])}
                       </span>

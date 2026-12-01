@@ -213,7 +213,7 @@ describe('contas: lista, status e pagamento', () => {
     const user = renderPage()
     await screen.findByRole('heading', { name: 'Internet' })
 
-    await user.click(screen.getByRole('button', { name: 'Marcar Internet como paga' }))
+    await user.click(screen.getByRole('button', { name: 'Marcar como paga: Internet' }))
     const dialog = screen.getByRole('dialog', { name: 'Marcar como paga' })
     expect(within(dialog).getByLabelText('Valor pago').value).toMatch(/99,90/)
     await user.clear(within(dialog).getByLabelText('Valor pago'))
@@ -234,7 +234,7 @@ describe('contas: lista, status e pagamento', () => {
     const user = renderPage('/contas?tipo=receber')
     await screen.findByRole('heading', { name: /cliente Aurora/ })
     await user.click(
-      screen.getByRole('button', { name: /^Marcar Projeto freelance .* como recebida$/ }),
+      screen.getByRole('button', { name: /^Marcar como recebida: Projeto freelance/ }),
     )
     await user.click(
       within(screen.getByRole('dialog', { name: 'Marcar como recebida' })).getByRole('button', {
@@ -257,7 +257,7 @@ describe('contas: lista, status e pagamento', () => {
     )
     expect(saleCard).toHaveTextContent('Vencida')
     expect(
-      within(saleCard).getByRole('button', { name: 'Marcar Venda de bicicleta como recebida' }),
+      within(saleCard).getByRole('button', { name: 'Marcar como recebida: Venda de bicicleta' }),
     ).toBeInTheDocument()
   })
 })

@@ -12,6 +12,7 @@ import './Table.css'
  * @property {'asc' | 'desc'} [defaultDirection='asc'] Direção do primeiro clique.
  * @property {'left' | 'right' | 'center'} [align='left']
  * @property {string} [width] Largura CSS da coluna.
+ * @property {string} [label] Nome da coluna na versão em cards (celular). Padrão: `header`, se for texto.
  */
 
 /**
@@ -144,6 +145,9 @@ export default function Table({
                   <td
                     key={column.key}
                     className={`table__td table__cell--${column.align || 'left'}`}
+                    data-label={
+                      column.label ?? (typeof column.header === 'string' ? column.header : '')
+                    }
                   >
                     {column.render ? column.render(row) : row[column.key]}
                   </td>

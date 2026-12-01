@@ -79,3 +79,21 @@ describe('Table', () => {
     expect(screen.getByText('Sem transações')).toBeInTheDocument()
   })
 })
+
+describe('Table no celular', () => {
+  it('cada célula leva o nome da coluna, usado na versão em cards', () => {
+    render(
+      <Table
+        caption="Teste"
+        columns={[
+          { key: 'name', header: 'Nome' },
+          { key: 'actions', header: <span className="sr-only">Ações</span> },
+          { key: 'total', header: <strong>Total</strong>, label: 'Total' },
+        ]}
+        data={[{ id: 1, name: 'Ana', actions: '…', total: 10 }]}
+      />,
+    )
+    const cells = screen.getAllByRole('cell')
+    expect(cells.map((cell) => cell.getAttribute('data-label'))).toEqual(['Nome', '', 'Total'])
+  })
+})

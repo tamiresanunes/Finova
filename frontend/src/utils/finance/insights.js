@@ -85,13 +85,21 @@ export function generateInsights(
   const historyMonths = Array.from({ length: HISTORY_MONTHS }, (_, i) =>
     shiftMonth(month, -(i + 1)),
   ).filter((m) => regular.some((t) => monthOf(t.date) === m))
-  if (historyMonths.length >= MIN_HISTORY_MONTHS) {
+  // No mês atual, compara com a média proporcional aos dias já passados (e só a partir do 7º dia),
+  // para o começo do mês não parecer uma grande economia
+  const dayOfMonth = Number(today.slice(8, 10))
+  const isCurrentMonth = month === monthOf(today)
+  const elapsed = isCurrentMonth ? dayOfMonth / daysInMonth(month) : 1
+  const enoughDays = !isCurrentMonth || dayOfMonth >= MIN_DAYS_FOR_PROJECTION
+  const reference = isCurrentMonth ? 'sua média para esta altura do mês' : 'sua média'
+  if (historyMonths.length >= MIN_HISTORY_MONTHS && enoughDays) {
     const current = spendingByCategory(expenses, month)
     const history = historyMonths.map((m) => spendingByCategory(expenses, m))
     const categoryIds = new Set([...current.keys(), ...history.flatMap((h) => [...h.keys()])])
 
     for (const categoryId of categoryIds) {
-      const average = history.reduce((sum, h) => sum + (h.get(categoryId) ?? 0), 0) / history.length
+      const average =
+        (history.reduce((sum, h) => sum + (h.get(categoryId) ?? 0), 0) / history.length) * elapsed
       const spent = current.get(categoryId) ?? 0
       const difference = spent - average
       const percent = average > 0 ? (difference / average) * 100 : null
@@ -105,14 +113,14 @@ export function generateInsights(
         add(
           INSIGHT_TYPE.CATEGORY_VARIATION,
           `Mais gasto em ${nameOf(categoryId)}`,
-          `Você gastou ${formatPercent(percent)} a mais em ${nameOf(categoryId)} que sua média (${money(spent)} contra ${money(average)}).`,
+          `Você gastou ${formatPercent(percent)} a mais em ${nameOf(categoryId)} que ${reference} (${money(spent)} contra ${money(average)}).`,
           difference,
         )
       } else {
         add(
           INSIGHT_TYPE.POSITIVE,
           `Menos gasto em ${nameOf(categoryId)}`,
-          `Você reduziu ${nameOf(categoryId)} em ${formatPercent(-percent)} em relação à sua média. Economia de ${money(-difference)}.`,
+          `Você reduziu ${nameOf(categoryId)} em ${formatPercent(-percent)} em relação a ${reference}. Economia de ${money(-difference)}.`,
           difference,
         )
       }
@@ -158,8 +166,7 @@ export function generateInsights(
   }
 
   // ---------- Projeção do mês (só o mês atual, com 7 dias já passados) ----------
-  const dayOfMonth = Number(today.slice(8, 10))
-  if (month === monthOf(today) && dayOfMonth >= MIN_DAYS_FOR_PROJECTION && monthExpense > 0) {
+  if (isCurrentMonth && dayOfMonth >= MIN_DAYS_FOR_PROJECTION && monthExpense > 0) {
     const projected = (monthExpense / dayOfMonth) * daysInMonth(month)
     add(
       INSIGHT_TYPE.MONTH_PROJECTION,
