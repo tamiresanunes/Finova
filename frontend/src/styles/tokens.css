@@ -146,3 +146,9 @@
     --duration-normal: 0ms;
   }
 }
+
+/* "Animações" desligada em Configurações (o AppLayout põe data-motion="off" no <html>) */
+:root[data-motion='off'] {
+  --duration-fast: 0ms;
+  --duration-normal: 0ms;
+}

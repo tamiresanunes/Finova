@@ -55,6 +55,17 @@ describe('calcMonthTotals', () => {
     })
   })
 
+  it('com untilDay soma só até esse dia (para comparar o mês em andamento)', () => {
+    expect(calcMonthTotals(transactions, '2026-11', { untilDay: 10 })).toMatchObject({
+      income: 5000,
+      expense: 2100,
+    })
+    expect(calcMonthTotals(transactions, '2026-11', { untilDay: 4 })).toMatchObject({
+      income: 0,
+      expense: 0,
+    })
+  })
+
   it('devolve zeros para um mês sem transações', () => {
     expect(calcMonthTotals(transactions, '2026-01')).toEqual({
       month: '2026-01',

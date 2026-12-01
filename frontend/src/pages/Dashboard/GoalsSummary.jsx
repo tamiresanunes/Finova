@@ -37,7 +37,7 @@ export default function GoalsSummary({ goals, today, loading }) {
         title="Nenhuma meta ativa"
         description="Defina um objetivo e acompanhe quanto já guardou."
         action={
-          <Link to={PATHS.metas} className="button button--secondary button--sm">
+          <Link to={`${PATHS.metas}?nova`} className="button button--secondary button--sm">
             Criar meta
           </Link>
         }

@@ -32,6 +32,9 @@ export default function OrcamentoPage() {
   const [loadError, setLoadError] = useState(false)
   const [version, setVersion] = useState(0)
   const [editing, setEditing] = useState(false)
+  // Edição com mudanças ainda não salvas e o mês para onde o usuário quer ir
+  const [dirty, setDirty] = useState(false)
+  const [pendingMonth, setPendingMonth] = useState(null)
   const [confirmCopy, setConfirmCopy] = useState(false)
   const [copying, setCopying] = useState(false)
 
@@ -55,10 +58,19 @@ export default function OrcamentoPage() {
   // RN23: só categorias de despesa; "Metas/Reserva" não tem orçamento
   const expenseCategories = categories.filter((c) => c.type === 'SAIDA' && !c.isSystem)
 
-  function changeMonth(value) {
+  function stopEditing() {
     setEditing(false)
+    setDirty(false)
+  }
+
+  function goToMonth(value) {
+    setPendingMonth(null)
+    stopEditing()
     setSearchParams(value === monthOf(today()) ? {} : { mes: value }, { replace: true })
   }
+
+  // Trocar de mês descartaria os limites digitados: pergunta antes
+  const changeMonth = (value) => (editing && dirty ? setPendingMonth(value) : goToMonth(value))
 
   async function copyPrevious() {
     setConfirmCopy(false)
@@ -66,7 +78,7 @@ export default function OrcamentoPage() {
     try {
       await mutate(() => budgetService.copyPrevious(month))
       toast.success('Orçamento copiado do mês anterior.')
-      setEditing(false)
+      stopEditing()
       refresh()
     } catch (error) {
       toast.error(
@@ -100,11 +112,12 @@ export default function OrcamentoPage() {
         month={month}
         categories={expenseCategories}
         budgets={budgets}
+        onChange={() => setDirty(true)}
         onSaved={() => {
-          setEditing(false)
+          stopEditing()
           refresh()
         }}
-        onCancel={() => setEditing(false)}
+        onCancel={stopEditing}
       />
     )
   } else if (budgets.length === 0) {
@@ -160,6 +173,16 @@ export default function OrcamentoPage() {
         confirmLabel="Copiar"
         onConfirm={copyPrevious}
         onCancel={() => setConfirmCopy(false)}
+      />
+
+      <ConfirmDialog
+        open={pendingMonth !== null}
+        title={`Descartar as alterações de ${formatMonth(month)}?`}
+        message="Os limites que você mudou ainda não foram salvos."
+        confirmLabel="Descartar"
+        tone="danger"
+        onConfirm={() => goToMonth(pendingMonth)}
+        onCancel={() => setPendingMonth(null)}
       />
     </>
   )

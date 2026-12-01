@@ -60,6 +60,29 @@ describe('aportes e resgates', () => {
     expect(items[0]).toMatchObject({ type: 'SAIDA', amount: 300, categoryId: GOALS_CATEGORY_ID })
   })
 
+  it('aporte do saldo maior que o saldo avisa, mas deixa confirmar', async () => {
+    const before = await balance()
+    const user = renderPage()
+
+    const dialog = await openForm(user, 'Adicionar aporte na meta', 'Reserva de emergência')
+    // Valor em centavos, R$ 100,00 acima do saldo
+    await user.type(
+      within(dialog).getByLabelText('Valor'),
+      String(Math.round((before + 100) * 100)),
+    )
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      /Este aporte deixa seu saldo negativo \(−R\$\s100,00\)/,
+    )
+
+    await user.click(within(dialog).getByLabelText(/Já guardado/))
+    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByLabelText(/Tirar do saldo/))
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar aporte' }))
+
+    await screen.findByText(/Aporte registrado\.|Parabéns/)
+    expect(await balance()).toBeCloseTo(-100)
+  })
+
   it('aporte manual não mexe no saldo', async () => {
     const before = await balance()
     const user = renderPage()

@@ -91,12 +91,19 @@ function CategoryPicker({ categories, selected, onChange }) {
     onChange(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])
   }
 
+  // Esc fecha a lista e devolve o foco ao botão
+  function closeOnEscape(event) {
+    if (event.key !== 'Escape' || !ref.current.open) return
+    ref.current.open = false
+    ref.current.querySelector('summary').focus()
+  }
+
   return (
     <div className="field">
       <span className="field__label" aria-hidden="true">
         Categorias
       </span>
-      <details ref={ref} className="category-picker">
+      <details ref={ref} className="category-picker" onKeyDown={closeOnEscape}>
         <summary className="field__control category-picker__summary">
           <span className="sr-only">Categorias: </span>
           {label}

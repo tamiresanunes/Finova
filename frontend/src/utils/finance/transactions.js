@@ -22,10 +22,13 @@ export const calcBalance = (transactions) => sumMoney(transactions.map(signed))
  * Aportes e resgates de metas entram, porque mexem no saldo.
  * @param {Transaction[]} transactions
  * @param {string} month "AAAA-MM"
+ * @param {{ untilDay?: number }} [options] `untilDay` soma só até esse dia do mês
  * @returns {{ month: string, income: number, expense: number, result: number }}
  */
-export function calcMonthTotals(transactions, month) {
-  const ofMonth = transactions.filter((t) => monthOf(t.date) === month)
+export function calcMonthTotals(transactions, month, { untilDay = 31 } = {}) {
+  const ofMonth = transactions.filter(
+    (t) => monthOf(t.date) === month && Number(t.date.slice(8, 10)) <= untilDay,
+  )
   const income = sumMoney(amountsOf(ofMonth, 'ENTRADA'))
   const expense = sumMoney(amountsOf(ofMonth, 'SAIDA'))
   return { month, income, expense, result: sumMoney([income, -expense]) }

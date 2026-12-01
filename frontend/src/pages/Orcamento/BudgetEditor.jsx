@@ -13,10 +13,10 @@ import { focusFirstError } from '../../utils/validation.js'
  * RF23: limite de gasto por categoria de despesa no mês. Campo vazio = categoria sem orçamento.
  * @param {{
  *   month: string, categories: object[], budgets: object[],
- *   onSaved: () => void, onCancel: () => void,
- * }} props `categories` só as de despesa, sem "Metas/Reserva"
+ *   onChange?: () => void, onSaved: () => void, onCancel: () => void,
+ * }} props `onChange` avisa que algum limite mudou; `categories` só as de despesa, sem "Metas/Reserva"
  */
-export default function BudgetEditor({ month, categories, budgets, onSaved, onCancel }) {
+export default function BudgetEditor({ month, categories, budgets, onChange, onSaved, onCancel }) {
   const { mutate } = useData()
   const toast = useToast()
   const [limits, setLimits] = useState(() =>
@@ -30,6 +30,7 @@ export default function BudgetEditor({ month, categories, budgets, onSaved, onCa
   function change(categoryId, value) {
     setLimits((current) => ({ ...current, [categoryId]: value }))
     setErrors((current) => ({ ...current, [categoryId]: undefined }))
+    onChange?.()
   }
 
   async function handleSubmit(event) {

@@ -154,7 +154,9 @@ async function createDocument(title, subtitle) {
   return { doc, table, sectionTitle }
 }
 
-const money = (value) => formatCurrency(value).replace(/\s/g, ' ')
+// A fonte padrão do PDF não tem o sinal "−" (U+2212) nem o espaço não separável
+const pdfText = (text) => text.replace(/\s/g, ' ').replace(/−/g, '-')
+const money = (value) => pdfText(formatCurrency(value))
 const right = { halign: 'right' }
 
 /**
@@ -240,7 +242,7 @@ export async function buildComparisonPdf(rows) {
           indicator.key === 'savingsRate'
             ? value === null
               ? '—'
-              : formatPercent(value, 1)
+              : pdfText(formatPercent(value, 1))
             : money(value)
         return text + describeVariation(indicator.key, row.variation?.[indicator.key])
       }),

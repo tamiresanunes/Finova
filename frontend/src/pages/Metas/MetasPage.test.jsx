@@ -72,6 +72,14 @@ describe('tela de metas', () => {
     expect(screen.getByRole('heading', { name: 'Reserva de emergência' })).toBeInTheDocument()
   })
 
+  it('o atalho "?nova" (do Dashboard) já abre o formulário de nova meta', async () => {
+    const user = renderPage('/metas?nova')
+    const dialog = await screen.findByRole('dialog', { name: 'Nova meta' })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('cria uma meta com valor já guardado, que vira aporte manual', async () => {
     const user = renderPage()
     await screen.findByRole('heading', { name: 'Reserva de emergência' })
@@ -112,6 +120,26 @@ describe('tela de metas', () => {
     expect(within(dialog).getByLabelText('Prazo')).toHaveAccessibleDescription(
       'O prazo não pode estar no passado.',
     )
+  })
+
+  it('não aceita valor já guardado maior que o valor alvo', async () => {
+    const user = renderPage()
+    await screen.findByRole('heading', { name: 'Reserva de emergência' })
+    await user.click(screen.getByRole('button', { name: 'Nova meta' }))
+    const dialog = screen.getByRole('dialog', { name: 'Nova meta' })
+
+    await user.type(within(dialog).getByLabelText('Nome da meta'), 'Notebook')
+    await user.type(within(dialog).getByLabelText('Valor alvo'), '500000')
+    await user.type(within(dialog).getByLabelText('Já guardado'), '600000')
+    fireEvent.change(within(dialog).getByLabelText('Prazo'), {
+      target: { value: addMonths(today(), 6) },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }))
+
+    expect(within(dialog).getByLabelText('Já guardado')).toHaveAccessibleDescription(
+      'O valor já guardado não pode passar do valor alvo.',
+    )
+    expect((await goalService.list()).some((g) => g.name === 'Notebook')).toBe(false)
   })
 
   it('edita uma meta com o formulário preenchido', async () => {

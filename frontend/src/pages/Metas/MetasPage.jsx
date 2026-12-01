@@ -33,12 +33,20 @@ export default function MetasPage() {
   const { status, goals, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  // undefined = fechado; null = nova meta; objeto = edição
-  const [editing, setEditing] = useState(undefined)
+  // undefined = fechado; null = nova meta; objeto = edição. "?nova" (atalho do Dashboard) já abre o formulário
+  const [editing, setEditing] = useState(() => (searchParams.has('nova') ? null : undefined))
   const [deleting, setDeleting] = useState(null)
   const [contributing, setContributing] = useState(null) // { goalId, kind }
   const [historyOf, setHistoryOf] = useState(null) // id da meta
   const [removing, setRemoving] = useState(false)
+
+  function closeForm() {
+    setEditing(undefined)
+    if (!searchParams.has('nova')) return
+    const params = new URLSearchParams(searchParams)
+    params.delete('nova')
+    setSearchParams(params, { replace: true })
+  }
 
   const filter = FILTERS.some((f) => f.value === searchParams.get('filtro'))
     ? searchParams.get('filtro')
@@ -170,11 +178,7 @@ export default function MetasPage() {
       {content}
 
       {editing !== undefined && (
-        <GoalForm
-          key={editing?.id ?? 'nova'}
-          goal={editing}
-          onClose={() => setEditing(undefined)}
-        />
+        <GoalForm key={editing?.id ?? 'nova'} goal={editing} onClose={closeForm} />
       )}
 
       {/* A meta vem sempre do estado global, para mostrar o acumulado atualizado */}

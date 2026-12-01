@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -52,6 +52,17 @@ describe('acessibilidade', () => {
     await screen.findByRole('heading', { name: heading })
     // Espera os dados carregarem (os blocos saem do skeleton)
     await screen.findAllByRole('list')
+    expect(await violations()).toEqual([])
+  })
+
+  it('configurações e perfil não têm violações', async () => {
+    renderApp('/configuracoes')
+    await screen.findByRole('switch', { name: 'Ocultar saldos' })
+    expect(await violations()).toEqual([])
+    cleanup()
+
+    renderApp('/perfil')
+    await screen.findByLabelText('Telefone')
     expect(await violations()).toEqual([])
   })
 
