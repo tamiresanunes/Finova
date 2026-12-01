@@ -2,6 +2,17 @@ import { categoriesOf } from '../mocks/db.js'
 import { monthOf, today } from '../utils/date.js'
 import { calcGoalAccumulated, generateAlerts } from '../utils/finance/index.js'
 import { mockRequest } from './request.js'
+import { settingsOf } from './settingsService.js'
+
+// Avisos de gasto alto (orçamento, mês no vermelho, gasto fora do padrão) e de metas.
+// Contas vencendo e saldo negativo sempre aparecem.
+const SPENDING_RULES = [
+  'orcamento-estourado',
+  'orcamento-perto',
+  'mes-vermelho',
+  'gasto-fora-padrao',
+]
+const GOAL_RULES = ['meta-risco']
 
 /** @typedef {import('../utils/finance/alerts.js').Alert} Alert */
 
@@ -27,7 +38,15 @@ export const alertService = {
         },
         currentDay,
       )
-      return alerts.filter((alert) => !data.dismissedAlerts.includes(alert.key))
+      // Preferências de Configurações: quem desligou um tipo de aviso não o recebe
+      const settings = settingsOf(data)
+      const muted = new Set([
+        ...(settings.spendingAlerts ? [] : SPENDING_RULES),
+        ...(settings.goalReminders ? [] : GOAL_RULES),
+      ])
+      return alerts.filter(
+        (alert) => !data.dismissedAlerts.includes(alert.key) && !muted.has(alert.rule),
+      )
     })
   },
 

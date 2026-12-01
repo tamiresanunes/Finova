@@ -101,6 +101,20 @@ export function formatPercent(value, fractionDigits = 0) {
 }
 
 /**
+ * Máscara de telefone enquanto o usuário digita: "11999990000" → "(11) 99999-0000".
+ * Aceita fixo (10 dígitos) e celular (11 dígitos); o resto é ignorado.
+ * @param {string} text
+ */
+export function formatPhone(text) {
+  const digits = String(text).replace(/\D/g, '').slice(0, 11)
+  if (digits.length <= 2) return digits.length ? `(${digits}` : ''
+  const split = digits.length === 11 ? 7 : 6
+  const local = digits.slice(2)
+  const rest = digits.slice(split)
+  return `(${digits.slice(0, 2)}) ${rest ? `${digits.slice(2, split)}-${rest}` : local}`
+}
+
+/**
  * Texto para comparar em buscas, sem diferenciar maiúsculas e acentos: "Salário" → "salario".
  * @param {string} text
  */

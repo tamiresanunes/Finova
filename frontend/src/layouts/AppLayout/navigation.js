@@ -15,6 +15,9 @@ export const NAVIGATION = [
   },
   {
     title: 'Conta',
-    items: [{ to: PATHS.categorias, label: 'Configurações', icon: 'settings' }],
+    items: [
+      { to: PATHS.configuracoes, label: 'Configurações', icon: 'settings' },
+      { to: PATHS.perfil, label: 'Perfil', icon: 'user' },
+    ],
   },
 ]

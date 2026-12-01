@@ -4,11 +4,22 @@ import { MIN_PASSWORD_LENGTH, isValidEmail } from '../utils/validation.js'
 import { ApiError, assertValid, mockRequest, mockToken } from './request.js'
 
 /**
- * @typedef {{ id: string, name: string, email: string }} User
+ * @typedef {{
+ *   id: string, name: string, email: string, phone: string, city: string, createdAt: string | null,
+ * }} User
  * @typedef {{ user: User, token: string }} Session
  */
 
-const publicUser = ({ id, name, email }) => ({ id, name, email })
+const publicUser = ({ id, name, email, phone = '', city = '', createdAt = null }) => ({
+  id,
+  name,
+  email,
+  phone,
+  city,
+  createdAt,
+})
+
+const phoneDigits = (phone) => phone.replace(/\D/g, '')
 const sessionOf = (user) => ({ user: publicUser(user), token: mockToken(user.id) })
 
 export const authService = {
@@ -87,5 +98,34 @@ export const authService = {
    */
   me() {
     return mockRequest(({ user }) => publicUser(user))
+  },
+
+  /**
+   * PUT /auth/me — dados do perfil. Telefone e cidade são opcionais.
+   * @param {{ name: string, email: string, phone?: string, city?: string }} input
+   * @returns {Promise<User>} 400 com campos inválidos; 409 se o e-mail é de outra conta
+   */
+  updateProfile(input) {
+    return mockRequest(({ db, user }) => {
+      const name = input.name?.trim() ?? ''
+      const email = input.email?.trim().toLowerCase() ?? ''
+      const phone = input.phone?.trim() ?? ''
+      const city = input.city?.trim() ?? ''
+      const fields = {}
+      if (!name) fields.name = 'Informe seu nome.'
+      if (!isValidEmail(email)) fields.email = 'Informe um e-mail válido.'
+      if (phone && ![10, 11].includes(phoneDigits(phone).length)) {
+        fields.phone = 'Informe o telefone com DDD, como (11) 99999-0000.'
+      }
+      assertValid(fields)
+
+      if (db.users.some((other) => other.id !== user.id && other.email === email)) {
+        throw new ApiError(409, 'Este e-mail já está cadastrado.', {
+          email: 'Este e-mail já está cadastrado.',
+        })
+      }
+      Object.assign(user, { name, email, phone, city })
+      return publicUser(user)
+    })
   },
 }

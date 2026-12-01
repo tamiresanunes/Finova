@@ -9,5 +9,7 @@ export const PATHS = {
   orcamento: '/orcamento',
   contas: '/contas',
   relatorios: '/relatorios',
+  configuracoes: '/configuracoes',
   categorias: '/configuracoes/categorias',
+  perfil: '/perfil',
 }
