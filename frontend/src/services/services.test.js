@@ -229,6 +229,13 @@ describe('goalService', () => {
     expect(balanceOf(await allTransactions())).toBe(before)
   })
 
+  it('não aceita valor inicial maior que o alvo', async () => {
+    await expect(goalService.create({ ...newGoal, initialAmount: 2500 })).rejects.toMatchObject({
+      status: 400,
+      fields: { initialAmount: 'O valor já guardado não pode passar do valor alvo.' },
+    })
+  })
+
   it('não aceita prazo no passado nem valor alvo zero', async () => {
     await expect(
       goalService.create({ ...newGoal, targetAmount: 0, deadline: '2000-01-01' }),

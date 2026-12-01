@@ -16,13 +16,13 @@ describe('formatCurrency', () => {
     expect(formatCurrency(0.1 + 0.2)).toBe(`R$${NBSP}0,30`)
   })
 
-  it('mostra valores negativos com sinal', () => {
-    expect(formatCurrency(-50)).toBe(`-R$${NBSP}50,00`)
+  it('mostra valores negativos com o sinal de menos (−), igual às listas', () => {
+    expect(formatCurrency(-50)).toBe(`−R$${NBSP}50,00`)
   })
 
   it('mostra o sinal de positivo quando pedido', () => {
     expect(formatCurrency(50, { signDisplay: 'exceptZero' })).toBe(`+R$${NBSP}50,00`)
-    expect(formatCurrency(-50, { signDisplay: 'exceptZero' })).toBe(`-R$${NBSP}50,00`)
+    expect(formatCurrency(-50, { signDisplay: 'exceptZero' })).toBe(`−R$${NBSP}50,00`)
   })
 
   it('aceita números em texto', () => {
@@ -91,5 +91,6 @@ describe('formatPercent', () => {
 
   it('aceita casas decimais', () => {
     expect(formatPercent(12.345, 1)).toBe('12,3%')
+    expect(formatPercent(-12.345, 1)).toBe('−12,3%')
   })
 })
