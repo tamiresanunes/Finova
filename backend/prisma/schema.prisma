@@ -4,9 +4,11 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// A API usa DATABASE_URL (com pooler, no Neon); as migrações usam a conexão direta
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 /// RN08.3: toda transação é Entrada ou Saída
