@@ -23,8 +23,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@neon/config": "^1.14.14",
-    "@neon/env": "^2.1.17",
     "@prisma/client": "6.19.3",
     "bcryptjs": "3.0.3",
     "cors": "2.8.6",
@@ -33,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@neon/config": "1.14.14",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "globals": "17.14.0",
@@ -41,8 +40,5 @@
     "prisma": "6.19.3",
     "supertest": "7.3.2",
     "vitest": "5.1.1"
-  },
-  "prisma": {
-    "seed": "node prisma/seed.js"
   }
 }
