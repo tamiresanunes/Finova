@@ -6,6 +6,7 @@
  *
  * As categorias e os dados de demonstração vêm do frontend, para os dois lados serem iguais.
  */
+import '../src/lib/env.js'
 import bcrypt from 'bcryptjs'
 import { PrismaClient } from '@prisma/client'
 import { DEFAULT_CATEGORIES, SYSTEM_CATEGORIES } from '../../frontend/src/mocks/categories.js'
