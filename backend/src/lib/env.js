@@ -1,6 +1,10 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
 
-// Configuração lida das variáveis de ambiente (arquivo .env no desenvolvimento).
+// Lê o .env.local (gerado pelo CLI do Neon) e depois o .env; o primeiro arquivo que define
+// uma variável vence. Variáveis já definidas no ambiente (CI, Vercel) não são trocadas.
+dotenv.config({ path: ['.env.local', '.env'], quiet: true })
+
+// Configuração lida das variáveis de ambiente.
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 3333),

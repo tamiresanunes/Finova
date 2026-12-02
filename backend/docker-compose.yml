@@ -1,0 +1,28 @@
+# PostgreSQL local para desenvolvimento (porta 5432) e para os testes (porta 5433).
+# Uso: docker compose up -d   ·   Alternativa: um PostgreSQL na nuvem (veja o README).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: finova
+      POSTGRES_PASSWORD: finova
+      POSTGRES_DB: finova
+    ports:
+      - '5432:5432'
+    volumes:
+      - finova-db:/var/lib/postgresql/data
+
+  db-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: finova
+      POSTGRES_PASSWORD: finova
+      POSTGRES_DB: finova_test
+    ports:
+      - '5433:5432'
+    # Banco de teste é descartável: os dados ficam só na memória do container
+    tmpfs:
+      - /var/lib/postgresql/data
+
+volumes:
+  finova-db:
