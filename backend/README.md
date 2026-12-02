@@ -17,10 +17,13 @@ A API sobe em http://localhost:3333/api. Para conferir: `GET /api/health` respon
 
 ## Banco de dados
 
-A API usa PostgreSQL com [Prisma](https://www.prisma.io). Escolha uma das opções e coloque o endereço em `DATABASE_URL` no `.env`:
+A API usa PostgreSQL com [Prisma](https://www.prisma.io). São duas variáveis: `DATABASE_URL` (usada pela API; no Neon, a conexão com pooler) e `DATABASE_URL_UNPOOLED` (conexão direta, usada nas migrações). Escolha uma das opções:
 
-- **Na nuvem (sem instalar nada):** crie um banco gratuito no [Neon](https://neon.tech) ou no [Supabase](https://supabase.com) e copie a _connection string_ direta (sem pooler), terminando em `?sslmode=require`.
+- **Neon (o projeto usa este):** na pasta `backend`, rode `npx neon@9.11.2 init` e `npx neon@9.11.2 deploy`. O CLI grava as duas variáveis no `.env.local`, que a API e o Prisma leem antes do `.env`.
+- **Outro PostgreSQL na nuvem** (Supabase, por exemplo): copie a _connection string_ para as duas variáveis no `.env`.
 - **Local com Docker:** `docker compose up -d` sobe o banco em `localhost:5432` (o `.env.example` já aponta para ele) e um banco de teste em `localhost:5433`.
+
+> **Erro P1001 ("Can't reach database server") com o Neon:** se a rede não tiver IPv6 funcionando, o Prisma tenta o endereço IPv6 do Neon e não conecta. Faça o Windows preferir IPv4 ou use uma rede com IPv6.
 
 Depois, crie as tabelas e os dados iniciais:
 
@@ -48,15 +51,16 @@ O modelo fica em `prisma/schema.prisma`. Ao mudar o modelo, rode `npm run db:mig
 
 ## Variáveis de ambiente
 
-Ficam no `.env` (nunca vai para o repositório); o modelo é o `.env.example`.
+Ficam no `.env.local` (gerado pelo CLI do Neon) ou no `.env`. Nenhum dos dois vai para o repositório; o modelo é o `.env.example`.
 
-| Variável         | Para que serve                                      |
-| ---------------- | --------------------------------------------------- |
-| `DATABASE_URL`   | Endereço do PostgreSQL                              |
-| `JWT_SECRET`     | Segredo que assina os tokens de login               |
-| `JWT_EXPIRES_IN` | Validade do token (padrão `1d`)                     |
-| `FRONTEND_URL`   | Único endereço que pode chamar a API pelo navegador |
-| `PORT`           | Porta da API (padrão `3333`)                        |
+| Variável                | Para que serve                                      |
+| ----------------------- | --------------------------------------------------- |
+| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API               |
+| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações                 |
+| `JWT_SECRET`            | Segredo que assina os tokens de login               |
+| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                     |
+| `FRONTEND_URL`          | Único endereço que pode chamar a API pelo navegador |
+| `PORT`                  | Porta da API (padrão `3333`)                        |
 
 ## Organização
 
@@ -72,6 +76,8 @@ prisma/
 ├── schema.prisma    # Tabelas, relações e índices
 ├── migrations/      # Histórico de mudanças do banco
 └── seed.js          # Dados iniciais (usa as mesmas categorias e dados de demonstração do frontend)
+prisma.config.js     # Configuração do CLI do Prisma (lê as variáveis pelo mesmo env.js da API)
+neon.ts              # Configuração do projeto no Neon (usada pelo CLI do Neon)
 ```
 
 As próximas issues acrescentam `services/` (regras de acesso aos dados), `validators/` (validação das entradas) e `rules/` (cálculos financeiros, os mesmos do frontend).
