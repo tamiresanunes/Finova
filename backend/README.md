@@ -107,6 +107,14 @@ Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token val
 
 O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 10). O hash da senha nunca aparece nas respostas.
 
+## Proteção e isolamento dos dados
+
+- **Rotas públicas:** só `GET /api/health`, `POST /api/auth/register` e `POST /api/auth/login`. Todas as outras exigem o token: cada área é montada com o `requireAuth` na frente (`routes.use('/categories', requireAuth, categoryRoutes)`). Um endereço que não existe continua respondendo 404.
+- **De quem são os dados:** o `requireAuth` coloca o id do usuário do token em `req.userId`. Ele nunca vem do corpo nem da URL.
+- **Toda consulta filtra por `userId`:** as listagens usam `where: { userId }`, e ler, editar ou excluir um registro passa antes pelo `findOwned(model, id, userId)` (`src/lib/ownership.js`).
+- **Registro de outro usuário responde 404**, igual a um que não existe, para não revelar que ele existe (RN30.2).
+- **Testes:** `src/isolation.test.js` confere que o usuário A não lê, não edita e não exclui os dados do B. Cada área nova repete esse teste com as próprias rotas.
+
 ## Formato dos erros
 
 Todo erro responde no mesmo formato, com um código fixo para o frontend tratar:
