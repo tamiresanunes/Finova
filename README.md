@@ -31,9 +31,9 @@ Aplicação web de finanças pessoais. O Finova ajuda a pessoa a registrar recei
 - [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) para os testes
 - ESLint e Prettier
 
-**Backend (planejado)**
+**Backend (em desenvolvimento)**
 
-- Node.js + Express
+- Node.js + [Express 5](https://expressjs.com), em JavaScript
 - Prisma + PostgreSQL
 - Autenticação com JWT e senhas com bcrypt
 - Publicação na Vercel
@@ -58,10 +58,13 @@ Ele já vem com 6 meses de transações, 3 metas, orçamento do mês e contas a 
 
 Os outros comandos (testes, lint, build) estão no [README do frontend](frontend/README.md).
 
+A API (em construção na M5) roda à parte; veja o [README do backend](backend/README.md).
+
 ## Como o sistema está organizado
 
 ```
 Finova/
+├── backend/        # API em Node + Express
 ├── docs/backlog/   # Requisitos, regras de negócio e as 57 issues, divididas em 7 milestones
 └── frontend/       # Aplicação React
 ```
@@ -107,7 +110,7 @@ As regras completas, com os requisitos (RF) e as regras de negócio (RN) de cada
 | M1        | Fundação do frontend: projeto, design system, layout, dados simulados, cálculos e login | Concluída    |
 | M2        | Transações e Dashboard                                                                  | Concluída    |
 | M3        | Metas, orçamento, contas e alertas                                                      | Concluída    |
-| M4        | Relatórios, exportação, insights, categorias, estados e responsividade                  | Em andamento |
-| M5        | Backend: API, banco, autenticação, categorias e transações                              | Planejada    |
+| M4        | Relatórios, exportação, insights, categorias, estados e responsividade                  | Concluída    |
+| M5        | Backend: API, banco, autenticação, categorias e transações                              | Em andamento |
 | M6        | Backend: Dashboard, metas, orçamento, contas, alertas, relatórios e insights            | Planejada    |
 | M7        | Integração, publicação e documentação final                                             | Planejada    |
