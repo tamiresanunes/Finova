@@ -13,6 +13,8 @@ cp .env.example .env   # no PowerShell: Copy-Item .env.example .env
 npm run dev
 ```
 
+No `.env`, troque o `JWT_SECRET` por um texto longo e aleatório. Para gerar um: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
 A API sobe em http://localhost:3333/api. Para conferir: `GET /api/health` responde `{ "status": "ok" }`.
 
 ## Banco de dados
@@ -70,8 +72,10 @@ src/
 ├── server.js        # Sobe o servidor localmente; na Vercel o app.js é usado direto
 ├── routes/          # Caminhos de cada área, montados em /api
 ├── controllers/     # Recebem a requisição e devolvem a resposta
-├── middlewares/     # Tratamento de erros, rota inexistente e, depois, autenticação
-└── lib/             # Configuração (env), conexão com o banco (prisma) e a classe de erro
+├── validators/      # Conferem e limpam os dados recebidos (400 com o erro de cada campo)
+├── services/        # Regras de negócio e acesso ao banco
+├── middlewares/     # Login obrigatório (requireAuth), rota inexistente e tratamento de erros
+└── lib/             # Configuração (env), banco (prisma), token JWT e a classe de erro
 prisma/
 ├── schema.prisma    # Tabelas, relações e índices
 ├── migrations/      # Histórico de mudanças do banco
@@ -80,7 +84,28 @@ prisma.config.js     # Configuração do CLI do Prisma (lê as variáveis pelo m
 neon.ts              # Configuração do projeto no Neon (usada pelo CLI do Neon)
 ```
 
-As próximas issues acrescentam `services/` (regras de acesso aos dados), `validators/` (validação das entradas) e `rules/` (cálculos financeiros, os mesmos do frontend).
+A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próximas issues.
+
+## Rotas
+
+| Rota                      | Login | O que faz                                                          |
+| ------------------------- | ----- | ------------------------------------------------------------------ |
+| `GET /api/health`         | —     | Responde `{ "status": "ok" }`                                      |
+| `POST /api/auth/register` | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }` |
+| `POST /api/auth/login`    | —     | Entra (`email`, `password`) → `200 { user, token }`                |
+| `GET /api/auth/me`        | Sim   | Dados do usuário logado → `200 { user }`                           |
+
+Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
+
+| Situação                               | Resposta                                                  |
+| -------------------------------------- | --------------------------------------------------------- |
+| Campo inválido no cadastro ou no login | `400 VALIDATION_ERROR`, com o erro de cada campo          |
+| E-mail já cadastrado                   | `409 EMAIL_IN_USE`                                        |
+| E-mail ou senha errados                | `401 INVALID_CREDENTIALS` (mesma mensagem nos dois casos) |
+| Sem token ou token inválido            | `401 INVALID_TOKEN`                                       |
+| Token expirado                         | `401 TOKEN_EXPIRED` (o frontend volta ao login)           |
+
+O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 10). O hash da senha nunca aparece nas respostas.
 
 ## Formato dos erros
 

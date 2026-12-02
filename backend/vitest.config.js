@@ -7,6 +7,8 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       FRONTEND_URL: 'http://localhost:5173',
+      JWT_SECRET: 'segredo-so-para-os-testes',
+      JWT_EXPIRES_IN: '1d',
     },
   },
 })
