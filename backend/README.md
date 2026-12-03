@@ -77,6 +77,7 @@ src/
 ├── controllers/     # Recebem a requisição e devolvem a resposta
 ├── validators/      # Conferem e limpam os dados recebidos (400 com o erro de cada campo)
 ├── services/        # Regras de negócio e acesso ao banco
+├── rules/           # Cálculos puros, os mesmos do frontend (valores, meses e, depois, metas e alertas)
 ├── middlewares/     # Login obrigatório (requireAuth), rota inexistente e tratamento de erros
 ├── lib/             # Configuração (env), banco (prisma), token JWT e a classe de erro
 ├── test/            # Banco simulado em memória para os testes unitários
@@ -89,8 +90,6 @@ prisma/
 prisma.config.js     # Configuração do CLI do Prisma (lê as variáveis pelo mesmo env.js da API)
 neon.ts              # Configuração do projeto no Neon (usada pelo CLI do Neon)
 ```
-
-A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próximas issues.
 
 ## Testes
 
@@ -117,21 +116,22 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 
 ## Rotas
 
-| Rota                           | Login | O que faz                                                                                                                                        |
-| ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/health`              | —     | Responde `{ "status": "ok" }`                                                                                                                    |
-| `POST /api/auth/register`      | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
-| `POST /api/auth/login`         | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
-| `GET /api/auth/me`             | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
-| `GET /api/categories?type=`    | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
-| `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
-| `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
-| `DELETE /api/categories/:id`   | Sim   | Exclui → `204`                                                                                                                                   |
-| `GET /api/transactions`        | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
-| `POST /api/transactions`       | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
-| `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
-| `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
-| `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
+| Rota                                       | Login | O que faz                                                                                                                                        |
+| ------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`                          | —     | Responde `{ "status": "ok" }`                                                                                                                    |
+| `POST /api/auth/register`                  | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
+| `POST /api/auth/login`                     | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
+| `GET /api/auth/me`                         | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `GET /api/categories?type=`                | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
+| `POST /api/categories`                     | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
+| `PUT /api/categories/:id`                  | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
+| `DELETE /api/categories/:id`               | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/transactions`                    | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
+| `POST /api/transactions`                   | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
+| `GET /api/transactions/:id`                | Sim   | Uma transação → `200`                                                                                                                            |
+| `PUT /api/transactions/:id`                | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
+| `DELETE /api/transactions/:id`             | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/dashboard/summary?month=AAAA-MM` | Sim   | Saldo e totais do mês → `200 { month, balance, monthIncome, monthExpense }` (veja abaixo)                                                        |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -177,6 +177,14 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 | `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
 
 A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
+
+**Dashboard (`GET /api/dashboard/summary`):**
+
+- `balance`: saldo de todas as transações (entradas − saídas), de todos os meses (RN01.1, RN01.2).
+- `monthIncome` e `monthExpense`: receitas e despesas só do mês de `month` (RN02.1, RN02.2). Sem `month`, usa o mês atual no fuso do Brasil.
+- As somas são feitas pelo banco (`groupBy`), na hora da consulta, sem carregar as transações (RN01.3).
+- Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend).
+- Mês inválido → `400`.
 
 ## Proteção e isolamento dos dados
 
