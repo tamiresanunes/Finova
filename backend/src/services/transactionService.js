@@ -131,23 +131,21 @@ export async function updateTransaction(userId, id, data) {
   }
   await assertCategory(userId, data, current)
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const transaction = await tx.transaction.update({
-      where: { id },
-      data: { ...data, date: toDateOnly(data.date) },
-    })
-    if (contribution) {
-      // Aporte = Saída do saldo (valor positivo); resgate = Entrada (valor negativo)
-      await tx.goalContribution.update({
-        where: { id: contribution.id },
-        data: {
-          amount: transaction.type === 'SAIDA' ? data.amount : -data.amount,
-          date: transaction.date,
-        },
-      })
-    }
-    return transaction
-  })
+  // Em lote (e não com $transaction(async tx => ...)): é uma única operação no banco do mesmo
+  // jeito, mas sem o limite de 5 s das transações interativas, que a latência da rede pode passar
+  const date = toDateOnly(data.date)
+  const [updated] = await prisma.$transaction([
+    prisma.transaction.update({ where: { id }, data: { ...data, date } }),
+    ...(contribution
+      ? [
+          prisma.goalContribution.update({
+            where: { id: contribution.id },
+            // Aporte = Saída do saldo (valor positivo); resgate = Entrada (valor negativo)
+            data: { amount: data.type === 'SAIDA' ? data.amount : -data.amount, date },
+          }),
+        ]
+      : []),
+  ])
   return toTransactionDto(updated)
 }
 

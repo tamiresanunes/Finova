@@ -3,6 +3,7 @@ import { health } from '../controllers/healthController.js'
 import { requireAuth } from '../middlewares/requireAuth.js'
 import { authRoutes } from './authRoutes.js'
 import { categoryRoutes } from './categoryRoutes.js'
+import { dashboardRoutes } from './dashboardRoutes.js'
 import { transactionRoutes } from './transactionRoutes.js'
 
 /**
@@ -20,3 +21,4 @@ routes.get('/health', health)
 routes.use('/auth', authRoutes) // register e login são públicas; /auth/me usa o requireAuth
 routes.use('/categories', requireAuth, categoryRoutes)
 routes.use('/transactions', requireAuth, transactionRoutes)
+routes.use('/dashboard', requireAuth, dashboardRoutes)
