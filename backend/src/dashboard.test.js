@@ -1,7 +1,8 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { signToken } from './lib/token.js'
-import { currentMonth } from './rules/period.js'
+import { currentMonth, monthsBetween } from './rules/period.js'
+import { validateEvolutionQuery } from './validators/dashboardValidator.js'
 
 // As somas são feitas pelo PostgreSQL (groupBy): aqui conferimos a consulta e a conta final.
 // Os resultados com o banco real estão em tests/integration/dashboard.test.js.
@@ -77,5 +78,52 @@ describe('GET /api/dashboard/summary', () => {
 
   it('sem token → 401', async () => {
     expect((await request(app).get('/api/dashboard/summary')).status).toBe(401)
+  })
+})
+
+describe('parâmetros das rotas de gráficos e últimas transações', () => {
+  const get = (url) =>
+    request(app)
+      .get(url)
+      .set('Authorization', `Bearer ${signToken('user-a')}`)
+
+  it('evolução: mês inválido, período invertido ou acima de 24 meses → 400', async () => {
+    const cases = {
+      '?from=2026-13': 'from',
+      '?from=2026-12&to=2026-06': 'to',
+      '?from=2024-01&to=2026-12': 'from',
+    }
+    for (const [query, field] of Object.entries(cases)) {
+      const response = await get(`/api/dashboard/evolution${query}`)
+      expect(response.status).toBe(400)
+      expect(response.body.error.details[0].field).toBe(field)
+    }
+  })
+
+  it('gastos por categoria: mês inválido → 400', async () => {
+    expect((await get('/api/dashboard/expenses-by-category?month=13-2026')).status).toBe(400)
+  })
+
+  it('últimas transações: limit de 1 a 20', async () => {
+    for (const limit of ['0', '21', '2.5', 'cinco']) {
+      expect((await get(`/api/dashboard/recent?limit=${limit}`)).status).toBe(400)
+    }
+  })
+
+  it('sem token → 401', async () => {
+    for (const path of ['evolution', 'expenses-by-category', 'recent']) {
+      expect((await request(app).get(`/api/dashboard/${path}`)).status).toBe(401)
+    }
+  })
+})
+
+describe('validateEvolutionQuery', () => {
+  it('padrão: os 6 meses até o mês atual; só "to" ou só "from" completam o outro', () => {
+    const now = currentMonth()
+    const { from, to } = validateEvolutionQuery({})
+    expect(to).toBe(now)
+    expect(monthsBetween(from, to)).toHaveLength(6)
+    expect(validateEvolutionQuery({ to: '2026-11' })).toEqual({ from: '2026-06', to: '2026-11' })
+    expect(validateEvolutionQuery({ from: now })).toEqual({ from: now, to: now })
   })
 })
