@@ -88,12 +88,16 @@ A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próxi
 
 ## Rotas
 
-| Rota                      | Login | O que faz                                                          |
-| ------------------------- | ----- | ------------------------------------------------------------------ |
-| `GET /api/health`         | —     | Responde `{ "status": "ok" }`                                      |
-| `POST /api/auth/register` | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }` |
-| `POST /api/auth/login`    | —     | Entra (`email`, `password`) → `200 { user, token }`                |
-| `GET /api/auth/me`        | Sim   | Dados do usuário logado → `200 { user }`                           |
+| Rota                         | Login | O que faz                                                                                                                                        |
+| ---------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`            | —     | Responde `{ "status": "ok" }`                                                                                                                    |
+| `POST /api/auth/register`    | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
+| `POST /api/auth/login`       | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
+| `GET /api/auth/me`           | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `GET /api/categories?type=`  | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
+| `POST /api/categories`       | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
+| `PUT /api/categories/:id`    | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
+| `DELETE /api/categories/:id` | Sim   | Exclui → `204`                                                                                                                                   |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -106,6 +110,15 @@ Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token val
 | Token expirado                         | `401 TOKEN_EXPIRED` (o frontend volta ao login)           |
 
 O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 10). O hash da senha nunca aparece nas respostas.
+
+**Categorias:**
+
+| Situação                                                                               | Resposta                                                                                   |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Nome repetido no mesmo tipo (sem diferenciar maiúsculas e acentos, contando as padrão) | `409 CATEGORY_EXISTS`                                                                      |
+| Editar ou excluir categoria padrão ou "Metas/Reserva"                                  | `403 FORBIDDEN`                                                                            |
+| Excluir categoria usada em transações, contas ou orçamentos                            | `409 CATEGORY_IN_USE`, com a quantidade na mensagem ("Esta categoria é usada em 3 itens.") |
+| Categoria de outro usuário                                                             | `404 NOT_FOUND`                                                                            |
 
 ## Proteção e isolamento dos dados
 

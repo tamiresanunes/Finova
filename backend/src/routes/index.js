@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { health } from '../controllers/healthController.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
 import { authRoutes } from './authRoutes.js'
+import { categoryRoutes } from './categoryRoutes.js'
 
 /**
  * Todas as rotas da API, montadas em /api pelo app.js.
@@ -15,3 +17,4 @@ export const routes = Router()
 
 routes.get('/health', health)
 routes.use('/auth', authRoutes) // register e login são públicas; /auth/me usa o requireAuth
+routes.use('/categories', requireAuth, categoryRoutes)
