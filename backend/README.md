@@ -88,16 +88,20 @@ A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próxi
 
 ## Rotas
 
-| Rota                         | Login | O que faz                                                                                                                                        |
-| ---------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/health`            | —     | Responde `{ "status": "ok" }`                                                                                                                    |
-| `POST /api/auth/register`    | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
-| `POST /api/auth/login`       | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
-| `GET /api/auth/me`           | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
-| `GET /api/categories?type=`  | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
-| `POST /api/categories`       | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
-| `PUT /api/categories/:id`    | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
-| `DELETE /api/categories/:id` | Sim   | Exclui → `204`                                                                                                                                   |
+| Rota                           | Login | O que faz                                                                                                                                        |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`              | —     | Responde `{ "status": "ok" }`                                                                                                                    |
+| `POST /api/auth/register`      | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
+| `POST /api/auth/login`         | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
+| `GET /api/auth/me`             | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `GET /api/categories?type=`    | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
+| `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
+| `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
+| `DELETE /api/categories/:id`   | Sim   | Exclui → `204`                                                                                                                                   |
+| `POST /api/transactions`       | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
+| `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
+| `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
+| `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -120,11 +124,21 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 | Excluir categoria usada em transações, contas ou orçamentos                            | `409 CATEGORY_IN_USE`, com a quantidade na mensagem ("Esta categoria é usada em 3 itens.") |
 | Categoria de outro usuário                                                             | `404 NOT_FOUND`                                                                            |
 
+**Transações:**
+
+- Resposta no mesmo formato do frontend: `{ id, type, amount, description, date, categoryId, createdAt, updatedAt }`, com `amount` em número (sempre positivo, arredondado para centavos) e `date` em `AAAA-MM-DD`.
+- O valor precisa ser maior que zero, e a data precisa existir no calendário.
+- A categoria tem que ser padrão ou do próprio usuário e ter o mesmo tipo da transação; se não for, `400`.
+- "Metas/Reserva" não aceita transações novas: aportes e resgates são feitos pela tela de Metas.
+- **Transação de um aporte ou resgate:** ao editar, o aporte acompanha o valor e a data (RN28.4); o resgate continua negativo. O tipo e a categoria dela não mudam (`400`).
+- **Excluir** apaga o aporte ligado (RN22.3) e devolve para Pendente a conta paga com ela (RN22.4), tudo numa única operação no banco.
+- Transação de outro usuário → `404`.
+
 ## Proteção e isolamento dos dados
 
 - **Rotas públicas:** só `GET /api/health`, `POST /api/auth/register` e `POST /api/auth/login`. Todas as outras exigem o token: cada área é montada com o `requireAuth` na frente (`routes.use('/categories', requireAuth, categoryRoutes)`). Um endereço que não existe continua respondendo 404.
 - **De quem são os dados:** o `requireAuth` coloca o id do usuário do token em `req.userId`. Ele nunca vem do corpo nem da URL.
-- **Toda consulta filtra por `userId`:** as listagens usam `where: { userId }`, e ler, editar ou excluir um registro passa antes pelo `findOwned(model, id, userId)` (`src/lib/ownership.js`).
+- **Toda consulta filtra por `userId`:** as listagens usam `where: { userId }`, e ler, editar ou excluir um registro passa antes pelo `findOwned(model, id, userId, mensagem)` (`src/lib/ownership.js`).
 - **Registro de outro usuário responde 404**, igual a um que não existe, para não revelar que ele existe (RN30.2).
 - **Testes:** `src/isolation.test.js` confere que o usuário A não lê, não edita e não exclui os dados do B. Cada área nova repete esse teste com as próprias rotas.
 
