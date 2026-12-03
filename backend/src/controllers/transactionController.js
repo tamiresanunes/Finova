@@ -1,5 +1,14 @@
 import * as transactionService from '../services/transactionService.js'
-import { validateTransaction } from '../validators/transactionValidator.js'
+import {
+  validateTransaction,
+  validateTransactionQuery,
+} from '../validators/transactionValidator.js'
+
+/** GET /api/transactions?filtros → 200 { data, meta } */
+export async function list(req, res) {
+  const query = validateTransactionQuery(req.query)
+  res.json(await transactionService.listTransactions(req.userId, query))
+}
 
 /** POST /api/transactions → 201 transação */
 export async function create(req, res) {

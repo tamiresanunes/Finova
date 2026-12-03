@@ -43,6 +43,61 @@ async function assertCategory(userId, { categoryId, type }, current) {
   }
 }
 
+/** Filtros da listagem → where do Prisma. Sempre do usuário logado (RN30.2). */
+function listWhere(userId, filters) {
+  const { from, to, type, categoryIds, minAmount, maxAmount, q } = filters
+  return {
+    userId,
+    ...(type && { type }),
+    ...(categoryIds && { categoryId: { in: categoryIds } }),
+    ...((from || to) && {
+      date: { ...(from && { gte: toDateOnly(from) }), ...(to && { lte: toDateOnly(to) }) },
+    }),
+    ...((minAmount !== undefined || maxAmount !== undefined) && {
+      amount: {
+        ...(minAmount !== undefined && { gte: minAmount }),
+        ...(maxAmount !== undefined && { lte: maxAmount }),
+      },
+    }),
+    // RN12.1: busca na descrição sem diferenciar maiúsculas
+    ...(q && { description: { contains: q, mode: 'insensitive' } }),
+  }
+}
+
+/** RN13.1 a RN13.3 + desempate pela criação e pelo id, para a paginação não repetir itens. */
+function listOrder({ sortBy, order }) {
+  const main = {
+    date: { date: order },
+    amount: { amount: order },
+    category: { category: { name: order } },
+  }[sortBy]
+  return [main, { createdAt: order }, { id: order }]
+}
+
+/**
+ * GET /transactions — RF10 a RF13: filtros, busca, ordenação e paginação.
+ * Cada item traz o nome e a cor da categoria.
+ * @returns {Promise<{ data: object[], meta: { page: number, pageSize: number, total: number } }>}
+ */
+export async function listTransactions(userId, query) {
+  const { page, pageSize } = query
+  const where = listWhere(userId, query)
+  const [items, total] = await prisma.$transaction([
+    prisma.transaction.findMany({
+      where,
+      orderBy: listOrder(query),
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: { category: { select: { name: true, color: true } } },
+    }),
+    prisma.transaction.count({ where }),
+  ])
+  return {
+    data: items.map((t) => ({ ...toTransactionDto(t), category: t.category })),
+    meta: { page, pageSize, total },
+  }
+}
+
 const findTransaction = (userId, id) =>
   findOwned(prisma.transaction, id, userId, 'Transação não encontrada.')
 
