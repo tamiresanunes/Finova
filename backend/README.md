@@ -116,22 +116,22 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 
 ## Rotas
 
-| Rota                                       | Login | O que faz                                                                                                                                        |
-| ------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/health`                          | —     | Responde `{ "status": "ok" }`                                                                                                                    |
-| `POST /api/auth/register`                  | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
-| `POST /api/auth/login`                     | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
-| `GET /api/auth/me`                         | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
-| `GET /api/categories?type=`                | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
-| `POST /api/categories`                     | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
-| `PUT /api/categories/:id`                  | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
-| `DELETE /api/categories/:id`               | Sim   | Exclui → `204`                                                                                                                                   |
-| `GET /api/transactions`                    | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
-| `POST /api/transactions`                   | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
-| `GET /api/transactions/:id`                | Sim   | Uma transação → `200`                                                                                                                            |
-| `PUT /api/transactions/:id`                | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
-| `DELETE /api/transactions/:id`             | Sim   | Exclui → `204`                                                                                                                                   |
-| `GET /api/dashboard/summary?month=AAAA-MM` | Sim   | Saldo e totais do mês → `200 { month, balance, monthIncome, monthExpense }` (veja abaixo)                                                        |
+| Rota                           | Login | O que faz                                                                                                                                        |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`              | —     | Responde `{ "status": "ok" }`                                                                                                                    |
+| `POST /api/auth/register`      | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
+| `POST /api/auth/login`         | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
+| `GET /api/auth/me`             | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `GET /api/categories?type=`    | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
+| `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
+| `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
+| `DELETE /api/categories/:id`   | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/transactions`        | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
+| `POST /api/transactions`       | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
+| `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
+| `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
+| `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/dashboard/*`         | Sim   | Resumo, evolução, gastos por categoria e últimas transações (veja abaixo)                                                                        |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -178,13 +178,14 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 
 A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
 
-**Dashboard (`GET /api/dashboard/summary`):**
+**Dashboard:** as somas são feitas pelo banco, na hora da consulta, sem carregar as transações (RN01.3). Sem `month`, as rotas usam o mês atual no fuso do Brasil. Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend). Mês ou parâmetro inválido → `400`.
 
-- `balance`: saldo de todas as transações (entradas − saídas), de todos os meses (RN01.1, RN01.2).
-- `monthIncome` e `monthExpense`: receitas e despesas só do mês de `month` (RN02.1, RN02.2). Sem `month`, usa o mês atual no fuso do Brasil.
-- As somas são feitas pelo banco (`groupBy`), na hora da consulta, sem carregar as transações (RN01.3).
-- Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend).
-- Mês inválido → `400`.
+| Rota                                             | Resposta                                                                                                                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/dashboard/summary?month=`              | `{ month, balance, monthIncome, monthExpense }`: saldo de todos os meses (RN01.1, RN01.2) e receitas e despesas só do mês (RN02.1, RN02.2)                                                           |
+| `GET /api/dashboard/evolution?from=&to=`         | `[{ month, income, expense, balance }]`, um item por mês, com zeros nos meses sem transações e o saldo acumulado contando tudo o que veio antes (RN03.1, RN03.2). Padrão: os últimos 6 meses; até 24 |
+| `GET /api/dashboard/expenses-by-category?month=` | `[{ categoryId, name, color, total, percent }]`, do maior para o menor: só despesas, sem "Metas/Reserva" (RN04.1 a RN04.3); `percent` sobre o total dessas despesas                                  |
+| `GET /api/dashboard/recent?limit=`               | As transações mais recentes, de qualquer mês, no formato da listagem (RN05.1, RN05.2). Padrão 5, máximo 20                                                                                           |
 
 ## Proteção e isolamento dos dados
 
