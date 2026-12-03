@@ -98,6 +98,7 @@ A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próxi
 | `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
 | `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
 | `DELETE /api/categories/:id`   | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/transactions`        | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
 | `POST /api/transactions`       | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
 | `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
 | `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
@@ -133,6 +134,20 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 - **Transação de um aporte ou resgate:** ao editar, o aporte acompanha o valor e a data (RN28.4); o resgate continua negativo. O tipo e a categoria dela não mudam (`400`).
 - **Excluir** apaga o aporte ligado (RN22.3) e devolve para Pendente a conta paga com ela (RN22.4), tudo numa única operação no banco.
 - Transação de outro usuário → `404`.
+
+**Listagem (`GET /api/transactions`):** todos os parâmetros são opcionais.
+
+| Parâmetro                | O que faz                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `from`, `to`             | Período, em `AAAA-MM-DD` (os dois dias entram)                               |
+| `type`                   | `ENTRADA` ou `SAIDA`                                                         |
+| `categoryIds`            | Uma ou mais categorias: `?categoryIds=a,b` ou `?categoryIds=a&categoryIds=b` |
+| `minAmount`, `maxAmount` | Faixa de valores                                                             |
+| `q`                      | Busca na descrição, sem diferenciar maiúsculas                               |
+| `sortBy`, `order`        | `date` (padrão), `amount` ou `category` (nome); `desc` (padrão) ou `asc`     |
+| `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
+
+A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
 
 ## Proteção e isolamento dos dados
 
