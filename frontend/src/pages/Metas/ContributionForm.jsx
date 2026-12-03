@@ -7,6 +7,7 @@ import { useToast } from '../../components/Toast/useToast.js'
 import { goalService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
 import { today } from '../../utils/date.js'
+import { calcBalance } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import { focusFirstError } from '../../utils/validation.js'
 
@@ -42,7 +43,7 @@ const SOURCES = {
  * @param {{ goal: object, kind: 'APORTE' | 'RESGATE', onClose: () => void }} props
  */
 export default function ContributionForm({ goal, kind, onClose }) {
-  const { mutate } = useData()
+  const { mutate, transactions } = useData()
   const toast = useToast()
   const amountRef = useRef(null)
   const isWithdrawal = kind === 'RESGATE'
@@ -56,6 +57,12 @@ export default function ContributionForm({ goal, kind, onClose }) {
     setValues((current) => ({ ...current, [name]: value }))
     setErrors((current) => ({ ...current, [name]: undefined }))
   }
+
+  // Aporte do saldo maior que o saldo: só avisa, porque uma despesa comum também pode deixá-lo negativo
+  const balanceAfter =
+    !isWithdrawal && values.source === 'TRANSACAO' && values.amount > 0
+      ? calcBalance(transactions) - values.amount
+      : null
 
   function validate() {
     const found = {}
@@ -143,6 +150,13 @@ export default function ContributionForm({ goal, kind, onClose }) {
             </label>
           ))}
         </fieldset>
+
+        {balanceAfter !== null && balanceAfter < 0 && (
+          <p className="goal-form__warning" role="status">
+            Este aporte deixa seu saldo negativo ({formatCurrency(balanceAfter)}). Você pode
+            confirmar mesmo assim.
+          </p>
+        )}
 
         {formError && (
           <p className="goal-form__error" role="alert">

@@ -10,11 +10,16 @@ import { useData } from '../../store/useData.js'
 import { today } from '../../utils/date.js'
 import { focusFirstError } from '../../utils/validation.js'
 
-/** RN14.1 e RN14.2: nome, valor alvo > 0 e prazo; ao criar, o prazo não pode estar no passado. */
-function validate({ name, targetAmount, deadline }, isNew) {
+/**
+ * RN14.1 e RN14.2: nome, valor alvo > 0 e prazo; ao criar, o prazo não pode estar no passado
+ * e o valor já guardado não pode passar do alvo (a meta nasceria concluída).
+ */
+function validate({ name, targetAmount, initialAmount, deadline }, isNew) {
   const errors = {}
   if (!name.trim()) errors.name = 'Informe o nome da meta.'
   if (!(targetAmount > 0)) errors.targetAmount = 'Informe um valor maior que zero.'
+  else if (isNew && initialAmount > targetAmount)
+    errors.initialAmount = 'O valor já guardado não pode passar do valor alvo.'
   if (!deadline) errors.deadline = 'Informe o prazo.'
   else if (isNew && deadline < today()) errors.deadline = 'O prazo não pode estar no passado.'
   return errors

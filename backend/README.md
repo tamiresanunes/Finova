@@ -1,0 +1,199 @@
+# Finova · Backend
+
+API do Finova em Node.js + Express, em JavaScript. Todas as rotas ficam em `/api`.
+
+## Como rodar
+
+Requisitos: Node.js 20 ou mais recente.
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # no PowerShell: Copy-Item .env.example .env
+npm run dev
+```
+
+No `.env`, troque o `JWT_SECRET` por um texto longo e aleatório. Para gerar um: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+A API sobe em http://localhost:3333/api. Para conferir: `GET /api/health` responde `{ "status": "ok" }`.
+
+## Banco de dados
+
+A API usa PostgreSQL com [Prisma](https://www.prisma.io). São duas variáveis: `DATABASE_URL` (usada pela API; no Neon, a conexão com pooler) e `DATABASE_URL_UNPOOLED` (conexão direta, usada nas migrações). Escolha uma das opções:
+
+- **Neon (o projeto usa este):** na pasta `backend`, rode `npx neon@9.11.2 init` e `npx neon@9.11.2 deploy`. O CLI grava as duas variáveis no `.env.local`, que a API e o Prisma leem antes do `.env`.
+- **Outro PostgreSQL na nuvem** (Supabase, por exemplo): copie a _connection string_ para as duas variáveis no `.env`.
+- **Local com Docker:** `docker compose up -d` sobe o banco em `localhost:5432` (o `.env.example` já aponta para ele) e um banco de teste em `localhost:5433`.
+
+> **Erro P1001 ("Can't reach database server") com o Neon:** se a rede não tiver IPv6 funcionando, o Prisma tenta o endereço IPv6 do Neon e não conecta. Faça o Windows preferir IPv4 ou use uma rede com IPv6.
+
+Depois, crie as tabelas e os dados iniciais:
+
+```bash
+npm run db:deploy             # aplica as migrações
+npm run db:seed               # categorias padrão e "Metas/Reserva"
+npm run db:seed -- --demo     # opcional: usuário demo@finova.app / finova123 com 6 meses de dados
+```
+
+O modelo fica em `prisma/schema.prisma`. Ao mudar o modelo, rode `npm run db:migrate` para criar a migração nova.
+
+## Comandos
+
+| Comando                    | O que faz                                           |
+| -------------------------- | --------------------------------------------------- |
+| `npm run dev`              | Sobe a API e reinicia a cada alteração (nodemon)    |
+| `npm start`                | Sobe a API sem reiniciar (produção)                 |
+| `npm run db:migrate`       | Cria e aplica uma migração depois de mudar o modelo |
+| `npm run db:deploy`        | Aplica as migrações pendentes                       |
+| `npm run db:seed`          | Grava os dados iniciais                             |
+| `npm run db:studio`        | Abre o Prisma Studio para ver os dados              |
+| `npm test`                 | Roda todos os testes (unitários e de integração)    |
+| `npm run test:unit`        | Só os testes rápidos, sem banco                     |
+| `npm run test:integration` | Só os testes com o PostgreSQL de teste              |
+| `npm run lint`             | Confere o código com o ESLint                       |
+| `npm run format`           | Formata o código com o Prettier                     |
+
+## Variáveis de ambiente
+
+Ficam no `.env.local` (gerado pelo CLI do Neon) ou no `.env`. Nenhum dos dois vai para o repositório; o modelo é o `.env.example`.
+
+| Variável                | Para que serve                                      |
+| ----------------------- | --------------------------------------------------- |
+| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API               |
+| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações                 |
+| `JWT_SECRET`            | Segredo que assina os tokens de login               |
+| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                     |
+| `FRONTEND_URL`          | Único endereço que pode chamar a API pelo navegador |
+| `PORT`                  | Porta da API (padrão `3333`)                        |
+| `TEST_DATABASE_URL`     | Banco dos testes de integração (no `.env.test`)     |
+
+## Organização
+
+```
+src/
+├── app.js           # Cria a aplicação (middlewares e rotas), sem subir o servidor
+├── server.js        # Sobe o servidor localmente; na Vercel o app.js é usado direto
+├── routes/          # Caminhos de cada área, montados em /api
+├── controllers/     # Recebem a requisição e devolvem a resposta
+├── validators/      # Conferem e limpam os dados recebidos (400 com o erro de cada campo)
+├── services/        # Regras de negócio e acesso ao banco
+├── middlewares/     # Login obrigatório (requireAuth), rota inexistente e tratamento de erros
+├── lib/             # Configuração (env), banco (prisma), token JWT e a classe de erro
+├── test/            # Banco simulado em memória para os testes unitários
+└── *.test.js        # Testes unitários de cada área
+tests/integration/   # Testes com o PostgreSQL de teste (setup, limpeza e funções de apoio)
+prisma/
+├── schema.prisma    # Tabelas, relações e índices
+├── migrations/      # Histórico de mudanças do banco
+└── seed.js          # Dados iniciais (usa as mesmas categorias e dados de demonstração do frontend)
+prisma.config.js     # Configuração do CLI do Prisma (lê as variáveis pelo mesmo env.js da API)
+neon.ts              # Configuração do projeto no Neon (usada pelo CLI do Neon)
+```
+
+A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próximas issues.
+
+## Testes
+
+São dois grupos, configurados no `vitest.config.js`:
+
+- **Unitários** (`src/**/*.test.js`, `npm run test:unit`): rápidos e sem banco. O Prisma é trocado por um banco simulado em memória (`src/test/fakePrisma.js`).
+- **Integração** (`tests/integration/`, `npm run test:integration`): chamam a API de verdade contra um **PostgreSQL só de testes**.
+  - Antes de começar, aplicam as migrações e gravam as categorias padrão nesse banco.
+  - Antes de cada teste, apagam todos os usuários (e, em cascata, tudo o que é deles).
+  - Os arquivos rodam um de cada vez, porque usam o mesmo banco.
+
+O banco de teste vem de `TEST_DATABASE_URL` (no ambiente ou no arquivo `.env.test`, que não vai para o repositório):
+
+```bash
+# backend/.env.test
+TEST_DATABASE_URL="postgresql://usuario:senha@host/finova_test?sslmode=require"
+```
+
+**Os testes nunca usam o banco de desenvolvimento nem o de produção:** sem `TEST_DATABASE_URL` eles nem começam, e um banco sem "test" no nome é recusado. No Neon, o banco `finova_test` fica no mesmo projeto do de desenvolvimento; com Docker, é o serviço `db-test` (porta 5433).
+
+Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um usuário pela API e devolve `{ user, token, api }`, em que `api` já manda o token em toda chamada; `day('AAAA-MM-DD')` dá a data como o banco guarda.
+
+**CI:** o GitHub Actions (`.github/workflows/ci.yml`) roda `lint` e `test` do backend, com um PostgreSQL como serviço, e `lint`, `test` e `build` do frontend, a cada push e pull request para a `main` e a `develop`.
+
+## Rotas
+
+| Rota                           | Login | O que faz                                                                                                                                        |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`              | —     | Responde `{ "status": "ok" }`                                                                                                                    |
+| `POST /api/auth/register`      | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
+| `POST /api/auth/login`         | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
+| `GET /api/auth/me`             | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `GET /api/categories?type=`    | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
+| `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
+| `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |
+| `DELETE /api/categories/:id`   | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/transactions`        | Sim   | Lista com filtros, busca, ordenação e paginação → `200 { data, meta }` (veja abaixo)                                                             |
+| `POST /api/transactions`       | Sim   | Cria (`type`, `amount`, `description`, `date` em `AAAA-MM-DD`, `categoryId`) → `201`                                                             |
+| `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
+| `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
+| `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
+
+Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
+
+| Situação                               | Resposta                                                  |
+| -------------------------------------- | --------------------------------------------------------- |
+| Campo inválido no cadastro ou no login | `400 VALIDATION_ERROR`, com o erro de cada campo          |
+| E-mail já cadastrado                   | `409 EMAIL_IN_USE`                                        |
+| E-mail ou senha errados                | `401 INVALID_CREDENTIALS` (mesma mensagem nos dois casos) |
+| Sem token ou token inválido            | `401 INVALID_TOKEN`                                       |
+| Token expirado                         | `401 TOKEN_EXPIRED` (o frontend volta ao login)           |
+
+O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 10). O hash da senha nunca aparece nas respostas.
+
+**Categorias:**
+
+| Situação                                                                               | Resposta                                                                                   |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Nome repetido no mesmo tipo (sem diferenciar maiúsculas e acentos, contando as padrão) | `409 CATEGORY_EXISTS`                                                                      |
+| Editar ou excluir categoria padrão ou "Metas/Reserva"                                  | `403 FORBIDDEN`                                                                            |
+| Excluir categoria usada em transações, contas ou orçamentos                            | `409 CATEGORY_IN_USE`, com a quantidade na mensagem ("Esta categoria é usada em 3 itens.") |
+| Categoria de outro usuário                                                             | `404 NOT_FOUND`                                                                            |
+
+**Transações:**
+
+- Resposta no mesmo formato do frontend: `{ id, type, amount, description, date, categoryId, createdAt, updatedAt }`, com `amount` em número (sempre positivo, arredondado para centavos) e `date` em `AAAA-MM-DD`.
+- O valor precisa ser maior que zero, e a data precisa existir no calendário.
+- A categoria tem que ser padrão ou do próprio usuário e ter o mesmo tipo da transação; se não for, `400`.
+- "Metas/Reserva" não aceita transações novas: aportes e resgates são feitos pela tela de Metas.
+- **Transação de um aporte ou resgate:** ao editar, o aporte acompanha o valor e a data (RN28.4); o resgate continua negativo. O tipo e a categoria dela não mudam (`400`).
+- **Excluir** apaga o aporte ligado (RN22.3) e devolve para Pendente a conta paga com ela (RN22.4), tudo numa única operação no banco.
+- Transação de outro usuário → `404`.
+
+**Listagem (`GET /api/transactions`):** todos os parâmetros são opcionais.
+
+| Parâmetro                | O que faz                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `from`, `to`             | Período, em `AAAA-MM-DD` (os dois dias entram)                               |
+| `type`                   | `ENTRADA` ou `SAIDA`                                                         |
+| `categoryIds`            | Uma ou mais categorias: `?categoryIds=a,b` ou `?categoryIds=a&categoryIds=b` |
+| `minAmount`, `maxAmount` | Faixa de valores                                                             |
+| `q`                      | Busca na descrição, sem diferenciar maiúsculas                               |
+| `sortBy`, `order`        | `date` (padrão), `amount` ou `category` (nome); `desc` (padrão) ou `asc`     |
+| `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
+
+A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
+
+## Proteção e isolamento dos dados
+
+- **Rotas públicas:** só `GET /api/health`, `POST /api/auth/register` e `POST /api/auth/login`. Todas as outras exigem o token: cada área é montada com o `requireAuth` na frente (`routes.use('/categories', requireAuth, categoryRoutes)`). Um endereço que não existe continua respondendo 404.
+- **De quem são os dados:** o `requireAuth` coloca o id do usuário do token em `req.userId`. Ele nunca vem do corpo nem da URL.
+- **Toda consulta filtra por `userId`:** as listagens usam `where: { userId }`, e ler, editar ou excluir um registro passa antes pelo `findOwned(model, id, userId, mensagem)` (`src/lib/ownership.js`).
+- **Registro de outro usuário responde 404**, igual a um que não existe, para não revelar que ele existe (RN30.2).
+- **Testes:** `src/isolation.test.js` e `tests/integration/auth.test.js` (no banco real) conferem que o usuário A não lê, não edita e não exclui os dados do B. Cada área nova repete esse teste com as próprias rotas.
+
+## Formato dos erros
+
+Todo erro responde no mesmo formato, com um código fixo para o frontend tratar:
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Rota não encontrada: GET /api/x", "details": [] } }
+```
+
+- Erros esperados são lançados com `new AppError(status, code, message, details)`.
+- Erros inesperados viram `500 INTERNAL_ERROR`, sem mostrar detalhes internos; o erro completo vai só para o log.
+- JSON mal formado no corpo responde `400 INVALID_JSON`.

@@ -1,5 +1,9 @@
 // Formatação de valores para exibição (padrão brasileiro).
 
+// Negativos usam o sinal de menos tipográfico (U+2212), o mesmo das listas de transações
+const MINUS = '−'
+const withMinusSign = (text) => text.replace('-', MINUS)
+
 const currencyFormatters = new Map()
 
 function getCurrencyFormatter(signDisplay) {
@@ -18,12 +22,12 @@ function getCurrencyFormatter(signDisplay) {
  *
  * @param {number|null|undefined} value
  * @param {{ signDisplay?: 'auto' | 'always' | 'exceptZero' | 'never' }} [options]
- *   Use `signDisplay: 'exceptZero'` para mostrar "+R$ 10,00" e "-R$ 10,00".
+ *   Use `signDisplay: 'exceptZero'` para mostrar "+R$ 10,00" e "−R$ 10,00".
  * @returns {string} O valor formatado, ou "—" quando não há valor.
  */
 export function formatCurrency(value, { signDisplay = 'auto' } = {}) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
-  return getCurrencyFormatter(signDisplay).format(Number(value))
+  return withMinusSign(getCurrencyFormatter(signDisplay).format(Number(value)))
 }
 
 // Até 9.999.999.999,99 — evita perder precisão com números muito grandes
@@ -88,11 +92,26 @@ export function formatDate(input) {
  */
 export function formatPercent(value, fractionDigits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
-  return new Intl.NumberFormat('pt-BR', {
+  const text = new Intl.NumberFormat('pt-BR', {
     style: 'percent',
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(Number(value) / 100)
+  return withMinusSign(text)
+}
+
+/**
+ * Máscara de telefone enquanto o usuário digita: "11999990000" → "(11) 99999-0000".
+ * Aceita fixo (10 dígitos) e celular (11 dígitos); o resto é ignorado.
+ * @param {string} text
+ */
+export function formatPhone(text) {
+  const digits = String(text).replace(/\D/g, '').slice(0, 11)
+  if (digits.length <= 2) return digits.length ? `(${digits}` : ''
+  const split = digits.length === 11 ? 7 : 6
+  const local = digits.slice(2)
+  const rest = digits.slice(split)
+  return `(${digits.slice(0, 2)}) ${rest ? `${digits.slice(2, split)}-${rest}` : local}`
 }
 
 /**

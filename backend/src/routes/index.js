@@ -1,0 +1,22 @@
+import { Router } from 'express'
+import { health } from '../controllers/healthController.js'
+import { requireAuth } from '../middlewares/requireAuth.js'
+import { authRoutes } from './authRoutes.js'
+import { categoryRoutes } from './categoryRoutes.js'
+import { transactionRoutes } from './transactionRoutes.js'
+
+/**
+ * Todas as rotas da API, montadas em /api pelo app.js.
+ *
+ * Públicas: só `GET /health`, `POST /auth/register` e `POST /auth/login`.
+ * Todas as outras exigem login: monte cada área com o `requireAuth` na frente, assim:
+ *   routes.use('/categories', requireAuth, categoryRoutes)
+ * O middleware fica no caminho de cada área (e não em toda a API) para que um endereço
+ * que não existe continue respondendo 404, e não 401.
+ */
+export const routes = Router()
+
+routes.get('/health', health)
+routes.use('/auth', authRoutes) // register e login são públicas; /auth/me usa o requireAuth
+routes.use('/categories', requireAuth, categoryRoutes)
+routes.use('/transactions', requireAuth, transactionRoutes)

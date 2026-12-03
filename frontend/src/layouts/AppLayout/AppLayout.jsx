@@ -28,7 +28,7 @@ function readCollapsed() {
 export default function AppLayout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
-  const { status, reload } = useData()
+  const { status, reload, settings } = useData()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -39,6 +39,14 @@ export default function AppLayout() {
       // Sem armazenamento: a preferência vale só nesta visita
     }
   }, [collapsed])
+
+  // Preferência "Animações" (Configurações): desligada zera as durações de transição
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.animations) delete root.dataset.motion
+    else root.dataset.motion = 'off'
+    return () => delete root.dataset.motion
+  }, [settings.animations])
 
   useEffect(() => {
     if (!drawerOpen) return undefined

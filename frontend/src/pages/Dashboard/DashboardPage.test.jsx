@@ -11,7 +11,7 @@ import { authService, transactionService } from '../../services/index.js'
 import { mockToken } from '../../services/request.js'
 import { addMonths, formatMonth, monthOf, today } from '../../utils/date.js'
 import { calcBalance, calcMonthTotals } from '../../utils/finance/index.js'
-import { formatCurrency } from '../../utils/format.js'
+import { formatCurrency, formatPercent } from '../../utils/format.js'
 
 function renderDashboard(path = '/') {
   const user = userEvent.setup()
@@ -110,8 +110,37 @@ describe('Dashboard: cards de resumo', () => {
     })
     renderDashboard()
 
-    const value = await screen.findByText(money(-80))
+    await screen.findByRole('heading', { name: 'Saldo atual' })
+    const value = await within(card('Saldo atual')).findByText(money(-80))
     expect(value).toHaveClass('text-expense')
-    expect(card('Receitas')).toHaveTextContent('Sem dados no mês anterior')
+    expect(card('Receitas')).toHaveTextContent('Sem dados no mesmo período do mês anterior')
+  })
+
+  it('no mês atual compara com o mês anterior só até o mesmo dia', async () => {
+    const transactions = await allTransactions()
+    const day = Number(today().slice(8, 10))
+    const current = calcMonthTotals(transactions, thisMonth)
+    const previous = calcMonthTotals(transactions, lastMonth, { untilDay: day })
+    renderDashboard()
+    await screen.findByRole('heading', { name: 'Saldo atual' })
+
+    const note = card('Despesas').querySelector('.stat-card__note').textContent
+    if (previous.expense === 0) {
+      expect(note).toBe('Sem dados no mesmo período do mês anterior')
+    } else {
+      const percent = ((current.expense - previous.expense) / previous.expense) * 100
+      expect(note.replace(/\s/g, ' ')).toBe(
+        `${percent > 0 ? '+' : ''}${formatPercent(percent, 1)} vs mesmo período do mês anterior`.replace(
+          /\s/g,
+          ' ',
+        ),
+      )
+    }
+  })
+
+  it('num mês fechado compara com o mês anterior inteiro', async () => {
+    renderDashboard(`/?mes=${lastMonth}`)
+    await screen.findByRole('heading', { name: 'Saldo atual' })
+    expect(card('Despesas')).toHaveTextContent(/vs mês anterior|Sem dados no mês anterior/)
   })
 })

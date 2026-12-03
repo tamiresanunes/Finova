@@ -6,16 +6,18 @@ Aplicação web de finanças pessoais. O Finova ajuda a pessoa a registrar recei
 
 ## O que o Finova faz
 
-| Área           | Funcionalidades                                                                                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Conta**      | Cadastro, login, saída e pedido de nova senha. A sessão continua ao recarregar a página.                                                                                                                                                                                 |
-| **Dashboard**  | Saldo atual, receitas e despesas do mês com a variação em relação ao mês anterior, progresso das metas, gráficos de receitas vs despesas, evolução do saldo e gastos por categoria, últimas transações, alertas e insights. Um seletor de mês vale para todos os blocos. |
-| **Transações** | Cadastrar, editar e excluir receitas e despesas. Tabela com paginação, filtros (período, categorias, tipo e faixa de valores), busca sem diferenciar acentos e ordenação. Os filtros ficam na URL.                                                                       |
-| **Metas**      | Criar, editar e excluir metas com valor alvo e prazo. Aportes e resgates (do saldo ou manuais), histórico e status automático: Em dia, Atrasada ou Concluída.                                                                                                            |
-| **Orçamento**  | Limite de gasto por categoria em cada mês, cópia do mês anterior e acompanhamento: quanto já foi gasto, porcentagem e status (Dentro do limite, Próximo do limite ou Estourado).                                                                                         |
-| **Contas**     | Contas a pagar e a receber, com vencimento e opção de repetir todo mês. Status (Pendente, Vencida ou Paga), totais e a ação "Marcar como paga", que lança a transação e cria a conta do mês seguinte.                                                                    |
-| **Alertas**    | Gerados a partir dos dados: orçamento estourado ou perto do limite, conta vencida ou vencendo, saldo que vai ficar negativo, mês no vermelho, meta em risco e gasto fora do padrão. Sino no topo com a quantidade e opção de dispensar.                                  |
-| **Relatórios** | Receitas e despesas por categoria em qualquer período, comparação de 2 a 6 meses com a variação de cada indicador, insights automáticos e exportação em PDF e CSV.                                                                                                       |
+| Área              | Funcionalidades                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Conta**         | Cadastro, login, saída e pedido de nova senha. A sessão continua ao recarregar a página.                                                                                                                                                                                 |
+| **Dashboard**     | Saldo atual, receitas e despesas do mês com a variação em relação ao mês anterior, progresso das metas, gráficos de receitas vs despesas, evolução do saldo e gastos por categoria, últimas transações, alertas e insights. Um seletor de mês vale para todos os blocos. |
+| **Transações**    | Cadastrar, editar e excluir receitas e despesas. Tabela com paginação, filtros (período, categorias, tipo e faixa de valores), busca sem diferenciar acentos e ordenação. Os filtros ficam na URL.                                                                       |
+| **Metas**         | Criar, editar e excluir metas com valor alvo e prazo. Aportes e resgates (do saldo ou manuais), histórico e status automático: Em dia, Atrasada ou Concluída.                                                                                                            |
+| **Orçamento**     | Limite de gasto por categoria em cada mês, cópia do mês anterior e acompanhamento: quanto já foi gasto, porcentagem e status (Dentro do limite, Próximo do limite ou Estourado).                                                                                         |
+| **Contas**        | Contas a pagar e a receber, com vencimento e opção de repetir todo mês. Status (Pendente, Vencida ou Paga), totais e a ação "Marcar como paga", que lança a transação e cria a conta do mês seguinte.                                                                    |
+| **Alertas**       | Gerados a partir dos dados: orçamento estourado ou perto do limite, conta vencida ou vencendo, saldo que vai ficar negativo, mês no vermelho, meta em risco e gasto fora do padrão. Sino no topo com a quantidade e opção de dispensar.                                  |
+| **Relatórios**    | Receitas e despesas por categoria em qualquer período, comparação de 2 a 6 meses com a variação de cada indicador, insights automáticos e exportação em PDF e CSV.                                                                                                       |
+| **Configurações** | Preferências salvas na conta: ligar ou desligar alertas de gasto alto e lembretes de metas, animações, ocultar saldos no Dashboard, resumo semanal e backup automático. Também dá acesso às categorias.                                                                  |
+| **Perfil**        | Nome, e-mail, telefone e cidade, com validação. O nome novo aparece na hora no resto do sistema.                                                                                                                                                                         |
 
 ## Tecnologias
 
@@ -29,9 +31,9 @@ Aplicação web de finanças pessoais. O Finova ajuda a pessoa a registrar recei
 - [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) para os testes
 - ESLint e Prettier
 
-**Backend (planejado)**
+**Backend (em desenvolvimento)**
 
-- Node.js + Express
+- Node.js + [Express 5](https://expressjs.com), em JavaScript
 - Prisma + PostgreSQL
 - Autenticação com JWT e senhas com bcrypt
 - Publicação na Vercel
@@ -56,10 +58,13 @@ Ele já vem com 6 meses de transações, 3 metas, orçamento do mês e contas a 
 
 Os outros comandos (testes, lint, build) estão no [README do frontend](frontend/README.md).
 
+A API (em construção na M5) roda à parte; veja o [README do backend](backend/README.md).
+
 ## Como o sistema está organizado
 
 ```
 Finova/
+├── backend/        # API em Node + Express
 ├── docs/backlog/   # Requisitos, regras de negócio e as 57 issues, divididas em 7 milestones
 └── frontend/       # Aplicação React
 ```
@@ -98,6 +103,7 @@ As regras completas, com os requisitos (RF) e as regras de negócio (RN) de cada
 
 - **Branches:** `main` (versão estável), `develop` (integração) e uma branch por issue: `feature/<número>-<nome>`, criada a partir da `develop`.
 - **Pull requests:** cada issue vai para a `develop` por PR; a `develop` vai para a `main` ao fim de cada etapa.
+- **CI:** o GitHub Actions roda lint, testes e build do frontend e lint e testes do backend (com um PostgreSQL de teste) a cada push e pull request para a `main` e a `develop`.
 - **Acompanhamento:** issues e milestones no GitHub, com o quadro "Finova Project".
 
 | Milestone | Conteúdo                                                                                | Situação     |
@@ -105,7 +111,7 @@ As regras completas, com os requisitos (RF) e as regras de negócio (RN) de cada
 | M1        | Fundação do frontend: projeto, design system, layout, dados simulados, cálculos e login | Concluída    |
 | M2        | Transações e Dashboard                                                                  | Concluída    |
 | M3        | Metas, orçamento, contas e alertas                                                      | Concluída    |
-| M4        | Relatórios, exportação, insights, categorias, estados e responsividade                  | Em andamento |
-| M5        | Backend: API, banco, autenticação, categorias e transações                              | Planejada    |
+| M4        | Relatórios, exportação, insights, categorias, estados e responsividade                  | Concluída    |
+| M5        | Backend: API, banco, autenticação, categorias e transações                              | Em andamento |
 | M6        | Backend: Dashboard, metas, orçamento, contas, alertas, relatórios e insights            | Planejada    |
 | M7        | Integração, publicação e documentação final                                             | Planejada    |

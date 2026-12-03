@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatCurrency, formatDate, formatPercent, parseMoneyInput, toDate } from './format.js'
+import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  formatPhone,
+  parseMoneyInput,
+  toDate,
+} from './format.js'
 
 // O Intl usa espaço não separável entre "R$" e o número
 const NBSP = ' '
@@ -16,13 +23,13 @@ describe('formatCurrency', () => {
     expect(formatCurrency(0.1 + 0.2)).toBe(`R$${NBSP}0,30`)
   })
 
-  it('mostra valores negativos com sinal', () => {
-    expect(formatCurrency(-50)).toBe(`-R$${NBSP}50,00`)
+  it('mostra valores negativos com o sinal de menos (−), igual às listas', () => {
+    expect(formatCurrency(-50)).toBe(`−R$${NBSP}50,00`)
   })
 
   it('mostra o sinal de positivo quando pedido', () => {
     expect(formatCurrency(50, { signDisplay: 'exceptZero' })).toBe(`+R$${NBSP}50,00`)
-    expect(formatCurrency(-50, { signDisplay: 'exceptZero' })).toBe(`-R$${NBSP}50,00`)
+    expect(formatCurrency(-50, { signDisplay: 'exceptZero' })).toBe(`−R$${NBSP}50,00`)
   })
 
   it('aceita números em texto', () => {
@@ -33,6 +40,20 @@ describe('formatCurrency', () => {
     expect(formatCurrency(null)).toBe('—')
     expect(formatCurrency(undefined)).toBe('—')
     expect(formatCurrency('abc')).toBe('—')
+  })
+})
+
+describe('formatPhone', () => {
+  it('formata celular e fixo enquanto digita', () => {
+    expect(formatPhone('')).toBe('')
+    expect(formatPhone('1')).toBe('(1')
+    expect(formatPhone('1199')).toBe('(11) 99')
+    expect(formatPhone('11999990000')).toBe('(11) 99999-0000')
+    expect(formatPhone('1133334444')).toBe('(11) 3333-4444')
+  })
+
+  it('ignora letras e dígitos a mais', () => {
+    expect(formatPhone('(11) 9abc9999-00001234')).toBe('(11) 99999-0000')
   })
 })
 
@@ -91,5 +112,6 @@ describe('formatPercent', () => {
 
   it('aceita casas decimais', () => {
     expect(formatPercent(12.345, 1)).toBe('12,3%')
+    expect(formatPercent(-12.345, 1)).toBe('−12,3%')
   })
 })

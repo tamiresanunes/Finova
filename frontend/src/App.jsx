@@ -3,6 +3,7 @@ import AppLayout from './layouts/AppLayout/AppLayout.jsx'
 import AuthLayout from './layouts/AuthLayout/AuthLayout.jsx'
 import CadastroPage from './pages/Cadastro/CadastroPage.jsx'
 import CategoriasPage from './pages/Categorias/CategoriasPage.jsx'
+import ConfiguracoesPage from './pages/Configuracoes/ConfiguracoesPage.jsx'
 import ContasPage from './pages/Contas/ContasPage.jsx'
 import DashboardPage from './pages/Dashboard/DashboardPage.jsx'
 import LoginPage from './pages/Login/LoginPage.jsx'
@@ -10,6 +11,7 @@ import MetasPage from './pages/Metas/MetasPage.jsx'
 import NotFoundPage from './pages/NotFound/NotFoundPage.jsx'
 import RecuperarSenhaPage from './pages/RecuperarSenha/RecuperarSenhaPage.jsx'
 import OrcamentoPage from './pages/Orcamento/OrcamentoPage.jsx'
+import PerfilPage from './pages/Perfil/PerfilPage.jsx'
 import RelatoriosPage from './pages/Relatorios/RelatoriosPage.jsx'
 import TransacoesPage from './pages/Transacoes/TransacoesPage.jsx'
 import { PATHS } from './routes/paths.js'
@@ -45,7 +47,9 @@ export default function App() {
           <Route path={PATHS.orcamento} element={<OrcamentoPage />} />
           <Route path={PATHS.contas} element={<ContasPage />} />
           <Route path={PATHS.relatorios} element={<RelatoriosPage />} />
+          <Route path={PATHS.configuracoes} element={<ConfiguracoesPage />} />
           <Route path={PATHS.categorias} element={<CategoriasPage />} />
+          <Route path={PATHS.perfil} element={<PerfilPage />} />
         </Route>
       </Route>
 

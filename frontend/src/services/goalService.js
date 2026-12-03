@@ -107,6 +107,8 @@ export const goalService = {
       const initialAmount = toMoney(input.initialAmount ?? 0)
       if (initialAmount < 0)
         assertValid({ initialAmount: 'O valor inicial não pode ser negativo.' })
+      if (initialAmount > goal.targetAmount)
+        assertValid({ initialAmount: 'O valor já guardado não pode passar do valor alvo.' })
       data.goals.push(goal)
       if (initialAmount > 0)
         addContribution(data, goal, { amount: initialAmount, date: today(), source: 'MANUAL' })

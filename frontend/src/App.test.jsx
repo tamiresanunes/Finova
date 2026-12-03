@@ -77,6 +77,7 @@ describe('menu lateral', () => {
       'Contas',
       'Relatórios',
       'Configurações',
+      'Perfil',
     ])
     expect(within(menu).getByRole('link', { name: 'Transações' })).toHaveAttribute(
       'aria-current',

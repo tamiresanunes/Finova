@@ -117,4 +117,37 @@ describe('orçamento mensal: definir limites', () => {
       await screen.findByText(`Nenhum orçamento em ${formatMonth(nextMonth)}`),
     ).toBeInTheDocument()
   })
+
+  it('trocar o mês com limites não salvos pede para descartar', async () => {
+    const user = renderPage()
+    await limitsCard()
+    await user.click(screen.getByRole('button', { name: 'Editar orçamento' }))
+    await user.type(field('Educação'), '10000')
+
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    const dialog = screen.getByRole('alertdialog', {
+      name: `Descartar as alterações de ${formatMonth(thisMonth)}?`,
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(field('Educação')).toHaveValue('R$ 100,00')
+
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }),
+    )
+    expect(
+      await screen.findByText(`Nenhum orçamento em ${formatMonth(nextMonth)}`),
+    ).toBeInTheDocument()
+  })
+
+  it('sem mudanças, troca de mês direto mesmo durante a edição', async () => {
+    const user = renderPage()
+    await limitsCard()
+    await user.click(screen.getByRole('button', { name: 'Editar orçamento' }))
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(`Nenhum orçamento em ${formatMonth(nextMonth)}`),
+    ).toBeInTheDocument()
+  })
 })

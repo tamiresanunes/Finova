@@ -177,6 +177,19 @@ describe('filtros, busca e ordenação', () => {
     expect(url().get('sentido')).toBe('asc')
   })
 
+  it('Esc fecha a lista de categorias e devolve o foco', async () => {
+    const user = renderAt('/transacoes')
+    await bodyRows()
+    const summary = screen.getByText('Todas as categorias', { selector: 'summary' })
+    await user.click(summary)
+    expect(summary.closest('details')).toHaveAttribute('open')
+
+    await user.click(screen.getByLabelText('Lazer'))
+    await user.keyboard('{Escape}')
+    expect(summary.closest('details')).not.toHaveAttribute('open')
+    expect(summary).toHaveFocus()
+  })
+
   it('os filtros da URL são aplicados ao abrir a página', async () => {
     renderAt('/transacoes?tipo=ENTRADA&categorias=cat-salario')
     const rows = await bodyRows()

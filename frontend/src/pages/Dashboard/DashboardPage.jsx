@@ -71,6 +71,7 @@ export default function DashboardPage() {
           month={month}
           today={currentDay}
           loading={loading}
+          hideValues={data.settings.hideBalances}
         />
         <div className="dashboard__row dashboard__row--three">
           {lazyChart(
