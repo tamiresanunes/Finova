@@ -22,15 +22,15 @@ const noteModel = {
 const noteRoutes = Router()
 noteRoutes.get('/', (req, res) => res.json(notes.filter((n) => n.userId === req.userId)))
 noteRoutes.get('/:id', async (req, res) => {
-  res.json(await findOwned(noteModel, req.params.id, req.userId, 'Anotação'))
+  res.json(await findOwned(noteModel, req.params.id, req.userId, 'Anotação não encontrada.'))
 })
 noteRoutes.put('/:id', async (req, res) => {
-  const note = await findOwned(noteModel, req.params.id, req.userId, 'Anotação')
+  const note = await findOwned(noteModel, req.params.id, req.userId, 'Anotação não encontrada.')
   note.text = req.body.text
   res.json(note)
 })
 noteRoutes.delete('/:id', async (req, res) => {
-  const note = await findOwned(noteModel, req.params.id, req.userId, 'Anotação')
+  const note = await findOwned(noteModel, req.params.id, req.userId, 'Anotação não encontrada.')
   notes = notes.filter((n) => n !== note)
   res.status(204).end()
 })

@@ -11,10 +11,10 @@ import { AppError } from './errors.js'
  * @param {{ findFirst: Function }} model
  * @param {string} id
  * @param {string} userId
- * @param {string} [label] Nome do registro na mensagem, ex.: "Transação".
+ * @param {string} [message] Mensagem do 404, ex.: "Transação não encontrada."
  */
-export async function findOwned(model, id, userId, label = 'Registro') {
+export async function findOwned(model, id, userId, message = 'Registro não encontrado.') {
   const record = await model.findFirst({ where: { id, userId } })
-  if (!record) throw new AppError(404, 'NOT_FOUND', `${label} não encontrado(a).`)
+  if (!record) throw new AppError(404, 'NOT_FOUND', message)
   return record
 }
