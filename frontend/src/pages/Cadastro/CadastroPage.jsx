@@ -61,7 +61,10 @@ export default function CadastroPage() {
         setErrors(error.fields)
         focusFirstError(form, error.fields)
       } else {
-        setFormError('Não foi possível criar sua conta. Tente novamente.')
+        // Sem conexão ou tempo esgotado (status 0): a mensagem do cliente HTTP explica o motivo
+        setFormError(
+          error.status === 0 ? error.message : 'Não foi possível criar sua conta. Tente novamente.',
+        )
       }
     }
   }

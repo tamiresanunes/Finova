@@ -1,7 +1,8 @@
 import { emptyUserData } from '../mocks/seed.js'
 import { newId } from '../mocks/db.js'
 import { MIN_PASSWORD_LENGTH, isValidEmail } from '../utils/validation.js'
-import { ApiError, assertValid, mockRequest, mockToken } from './request.js'
+import { api } from './http.js'
+import { ApiError, assertValid, mockRequest, mockToken, selectService } from './request.js'
 
 /**
  * @typedef {{
@@ -22,7 +23,7 @@ const publicUser = ({ id, name, email, phone = '', city = '', createdAt = null }
 const phoneDigits = (phone) => phone.replace(/\D/g, '')
 const sessionOf = (user) => ({ user: publicUser(user), token: mockToken(user.id) })
 
-export const authService = {
+const mockAuthService = {
   /**
    * POST /auth/register — RN29.1 a RN29.3.
    * @param {{ name: string, email: string, password: string }} input
@@ -129,3 +130,13 @@ export const authService = {
     })
   },
 }
+
+// API real (INT02). Recuperar senha e editar o perfil ainda não têm rota no backend:
+// continuam no simulado, que responde 503 com a API ligada.
+const apiAuthService = {
+  register: (input) => api.post('/auth/register', input, { auth: false }),
+  login: (input) => api.post('/auth/login', input, { auth: false }),
+  me: async () => (await api.get('/auth/me')).user,
+}
+
+export const authService = selectService(mockAuthService, apiAuthService)

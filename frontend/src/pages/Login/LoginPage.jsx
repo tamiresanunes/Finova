@@ -45,11 +45,15 @@ export default function LoginPage() {
     try {
       signIn(await authService.login(values))
     } catch (error) {
-      // RN: mensagem genérica, sem dizer se o erro foi no e-mail ou na senha
-      setFormError(
-        error.status === 401 ? error.message : 'Não foi possível entrar. Tente novamente.',
-      )
       setLoading(false)
+      if (error.fields) return setErrors(error.fields)
+      // RN30.1: no 401 a mensagem é genérica, sem dizer se o erro foi no e-mail ou na senha.
+      // Sem conexão ou tempo esgotado (status 0): a mensagem do cliente HTTP explica o motivo.
+      setFormError(
+        [0, 401].includes(error.status)
+          ? error.message
+          : 'Não foi possível entrar. Tente novamente.',
+      )
     }
   }
 
