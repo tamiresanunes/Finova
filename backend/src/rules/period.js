@@ -15,6 +15,16 @@ export function currentMonth(now = new Date(), timeZone = TIME_ZONE) {
   return `${parts.year}-${parts.month}`
 }
 
+/** "AAAA-MM-DD" → "AAAA-MM" */
+export const monthOf = (isoDate) => isoDate.slice(0, 7)
+
+/** Soma dias a uma data "AAAA-MM-DD". */
+export function addDays(isoDate, days) {
+  const date = new Date(`${isoDate}T00:00:00.000Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
 /** Data de hoje em "AAAA-MM-DD", no fuso do Brasil. */
 export function today(now = new Date(), timeZone = TIME_ZONE) {
   return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
