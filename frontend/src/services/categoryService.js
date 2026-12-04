@@ -1,5 +1,6 @@
 import { categoriesOf, newId } from '../mocks/db.js'
-import { ApiError, assertValid, mockRequest, notFound } from './request.js'
+import { api } from './http.js'
+import { ApiError, assertValid, mockRequest, notFound, selectService } from './request.js'
 
 /**
  * @typedef {'ENTRADA' | 'SAIDA'} TransactionType
@@ -33,7 +34,7 @@ function findOwn(data, id) {
   return category
 }
 
-export const categoryService = {
+const mockCategoryService = {
   /**
    * GET /categories?type= — categorias padrão, do sistema e do usuário, em ordem alfabética.
    * @param {{ type?: TransactionType }} [params] filtra pelo tipo (exclui "Metas/Reserva")
@@ -95,3 +96,13 @@ export const categoryService = {
     })
   },
 }
+
+// API real (INT03): mesmos métodos e respostas; 403 (categoria padrão) e 409 (em uso) vêm da API
+const apiCategoryService = {
+  list: ({ type } = {}) => api.get('/categories', { query: { type } }),
+  create: (input) => api.post('/categories', input),
+  update: (id, input) => api.put(`/categories/${id}`, input),
+  remove: (id) => api.delete(`/categories/${id}`),
+}
+
+export const categoryService = selectService(mockCategoryService, apiCategoryService)

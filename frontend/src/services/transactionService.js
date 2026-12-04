@@ -1,6 +1,8 @@
 import { categoriesOf, newId } from '../mocks/db.js'
+import { sumMoney } from '../utils/finance/money.js'
 import { normalizeText } from '../utils/format.js'
-import { assertValid, mockRequest, notFound, toMoney } from './request.js'
+import { api } from './http.js'
+import { assertValid, mockRequest, notFound, selectService, toMoney } from './request.js'
 
 /**
  * @typedef {import('./categoryService.js').TransactionType} TransactionType
@@ -9,8 +11,19 @@ import { assertValid, mockRequest, notFound, toMoney } from './request.js'
  *   date: string, categoryId: string, createdAt: string, updatedAt: string
  * }} Transaction  `date` em "AAAA-MM-DD"; `amount` sempre positivo
  * @typedef {{ type: TransactionType, amount: number, description: string, date: string, categoryId: string }} TransactionInput
- * @typedef {{ items: Transaction[], total: number, page: number, pageSize: number }} TransactionPage
+ * @typedef {{ income: number, expense: number, balance: number }} TransactionTotals
+ * @typedef {{
+ *   items: Transaction[], total: number, page: number, pageSize: number, totals: TransactionTotals
+ * }} TransactionPage  `totals` soma todas as transações do filtro, não só as da página
  */
+
+/** Receitas, despesas e saldo de uma lista de transações. */
+function totalsOf(transactions) {
+  const sumOf = (type) => sumMoney(transactions.filter((t) => t.type === type).map((t) => t.amount))
+  const income = sumOf('ENTRADA')
+  const expense = sumOf('SAIDA')
+  return { income, expense, balance: sumMoney([income, -expense]) }
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_PAGE_SIZE = 100
@@ -66,16 +79,17 @@ function sortTransactions(items, data, sortBy, order) {
   )
 }
 
-export const transactionService = {
+const mockTransactionService = {
   /**
    * GET /transactions — filtros, busca, ordenação e paginação (RF10 a RF13).
    * @param {{
    *   from?: string, to?: string, type?: TransactionType, categoryIds?: string[],
    *   minAmount?: number, maxAmount?: number, q?: string,
    *   sortBy?: 'date' | 'amount' | 'category', order?: 'asc' | 'desc',
-   *   page?: number, pageSize?: number
+   *   page?: number, pageSize?: number, signal?: AbortSignal
    * }} [params] padrão: data decrescente, página 1 com 20 itens (máximo 100).
-   *   `pageSize: 0` traz todas — só no mock, para o estado global (os cálculos vão para a API no INT04).
+   *   `pageSize: 0` traz todas, para o estado global (até os cálculos irem para a API: INT04 a INT07).
+   *   `signal` cancela a chamada à API (o simulado ignora).
    * @returns {Promise<TransactionPage>}
    */
   list(params = {}) {
@@ -95,7 +109,10 @@ export const transactionService = {
           (!search || normalizeText(t.description).includes(search)),
       )
       const items = sortTransactions(filtered, data, sortBy, order)
-      if (pageSize === 0) return { items, total: items.length, page: 1, pageSize: items.length }
+      const totals = totalsOf(items)
+      if (pageSize === 0) {
+        return { items, total: items.length, page: 1, pageSize: items.length, totals }
+      }
 
       const size = Math.min(pageSize, MAX_PAGE_SIZE)
       return {
@@ -103,6 +120,7 @@ export const transactionService = {
         total: items.length,
         page,
         pageSize: size,
+        totals,
       }
     })
   },
@@ -166,3 +184,36 @@ export const transactionService = {
     })
   },
 }
+
+// API real (INT03): filtros, busca, ordenação e paginação são feitos pelo servidor
+const toPage = ({ data, meta }) => ({
+  items: data,
+  total: meta.total,
+  page: meta.page,
+  pageSize: meta.pageSize,
+  totals: meta.totals,
+})
+
+const apiTransactionService = {
+  async list({ signal, pageSize = 20, ...filters } = {}) {
+    const get = (query) => api.get('/transactions', { query: { ...filters, ...query }, signal })
+    if (pageSize !== 0) return toPage(await get({ pageSize }))
+
+    // Todas: busca as páginas de 100 (o máximo da API) até completar o total
+    const first = toPage(await get({ page: 1, pageSize: MAX_PAGE_SIZE }))
+    const pageCount = Math.ceil(first.total / MAX_PAGE_SIZE)
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
+        get({ page: index + 2, pageSize: MAX_PAGE_SIZE }),
+      ),
+    )
+    const items = [first, ...rest.map(toPage)].flatMap((page) => page.items)
+    return { ...first, items, page: 1, pageSize: items.length }
+  },
+  get: (id) => api.get(`/transactions/${id}`),
+  create: (input) => api.post('/transactions', input),
+  update: (id, input) => api.put(`/transactions/${id}`, input),
+  remove: (id) => api.delete(`/transactions/${id}`),
+}
+
+export const transactionService = selectService(mockTransactionService, apiTransactionService)
