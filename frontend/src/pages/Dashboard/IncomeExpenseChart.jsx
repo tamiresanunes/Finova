@@ -8,11 +8,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useCallback } from 'react'
 import Card from '../../components/Card/Card.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
+import { dashboardService } from '../../services/index.js'
+import { useLoad } from '../../store/useLoad.js'
 import { addMonths, formatMonth } from '../../utils/date.js'
-import { calcMonthTotals } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import { compactNumber, formatShortMonth } from './chartFormat.js'
 
@@ -40,17 +43,23 @@ function ChartTooltip({ active, payload }) {
 }
 
 /**
- * Receitas e despesas lado a lado nos últimos 6 meses, terminando no mês escolhido no Dashboard.
- * @param {{ transactions: object[], month: string, loading: boolean }} props
+ * Receitas e despesas lado a lado nos últimos 6 meses, terminando no mês escolhido no Dashboard
+ * (GET /dashboard/evolution).
+ * @param {{ month: string, changes: number }} props
  */
-export default function IncomeExpenseChart({ transactions, month, loading }) {
-  const data = Array.from({ length: MONTHS }, (_, index) =>
-    calcMonthTotals(transactions, addMonths(`${month}-01`, index - (MONTHS - 1)).slice(0, 7)),
+export default function IncomeExpenseChart({ month, changes }) {
+  const from = addMonths(`${month}-01`, -(MONTHS - 1)).slice(0, 7)
+  const evolution = useLoad(
+    useCallback(() => dashboardService.evolution({ from, to: month }), [from, month]),
+    changes,
   )
+  const data = evolution.data ?? []
   const hasMovement = data.some((item) => item.income > 0 || item.expense > 0)
 
   let content
-  if (loading) {
+  if (evolution.status === 'error') {
+    content = <LoadError title="Não foi possível carregar o gráfico" onRetry={evolution.retry} />
+  } else if (!evolution.data) {
     content = <Skeleton variant="rect" height={CHART_HEIGHT} />
   } else if (!hasMovement) {
     content = (

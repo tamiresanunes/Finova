@@ -3,10 +3,11 @@ import Badge from '../../components/Badge/Badge.jsx'
 import '../../components/Button/Button.css'
 import Card from '../../components/Card/Card.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import ProgressBar from '../../components/ProgressBar/ProgressBar.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { PATHS } from '../../routes/paths.js'
-import { GOAL_STATUS, calcGoalStatus } from '../../utils/finance/index.js'
+import { GOAL_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 
 const LIMIT = 3
@@ -18,16 +19,16 @@ const STATUS_BADGE = {
 
 /**
  * RF06: até 3 metas ativas (não concluídas), com progresso e status (RN06.1 e RN06.2).
- * @param {{ goals: object[], today: string, loading: boolean }} props
+ * As metas vêm de GET /goals?status=active, já com o acumulado e o status (carregadas pela página).
+ * @param {{ goals: ReturnType<typeof import('../../store/useLoad.js').useLoad> }} props
  */
-export default function GoalsSummary({ goals, today, loading }) {
-  const active = goals
-    .map((goal) => ({ ...goal, status: calcGoalStatus(goal, today) }))
-    .filter((goal) => goal.status !== GOAL_STATUS.COMPLETED)
-    .slice(0, LIMIT)
+export default function GoalsSummary({ goals }) {
+  const active = (goals.data ?? []).slice(0, LIMIT)
 
   let content
-  if (loading) {
+  if (goals.status === 'error') {
+    content = <LoadError title="Não foi possível carregar as metas" onRetry={goals.retry} />
+  } else if (!goals.data) {
     content = <Skeleton height={40} lines={LIMIT} />
   } else if (active.length === 0) {
     content = (
