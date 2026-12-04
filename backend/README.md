@@ -136,6 +136,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `/api/budgets`                 | Sim   | Orçamento mensal por categoria (veja abaixo)                                                                                                     |
 | `/api/bills`                   | Sim   | Contas a pagar e a receber (veja abaixo)                                                                                                         |
 | `/api/alerts`                  | Sim   | Alertas ativos e dispensar (veja abaixo)                                                                                                         |
+| `/api/reports`                 | Sim   | Relatório por categoria e comparação entre meses (veja abaixo)                                                                                   |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -284,6 +285,19 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - A `key` é `regra:item:AAAA-MM`. Dispensar grava a chave (RN07.5); como ela inclui o mês, o alerta pode voltar no mês seguinte se a condição continuar.
 - As Configurações do usuário (`settings` em `User`) desligam os avisos de gasto alto (`spendingAlerts: false`) e de metas (`goalReminders: false`), como no frontend. Contas e saldo negativo sempre aparecem.
 - Um teste unitário roda o `generateAlerts` do frontend e o da API sobre os mesmos dados e confere que o resultado é idêntico.
+
+**Relatórios (RF17 a RF19):**
+
+| Rota                                                        | Resultado                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/reports/categories?from=AAAA-MM-DD&to=AAAA-MM-DD` | `{ from, to, totals: { income, expense, result }, expenses, incomes }`; cada linha com `categoryId`, `name`, `color`, `total`, `percent` (sobre o total do mesmo tipo) e `count`, da maior para a menor                             |
+| `GET /api/reports/compare?months=AAAA-MM,AAAA-MM,...`       | Por mês, em ordem: `income`, `expense`, `result`, `savingsRate` (resultado ÷ receitas, em %; `null` sem receitas), `topCategories` (as 5 maiores despesas) e `variation` em relação ao mês anterior da seleção (`null` no primeiro) |
+
+- Qualquer intervalo de datas, com os dois dias incluídos (RN17.1, RN19.1). Data inicial depois da final ou intervalo maior que 24 meses → `400`.
+- A comparação aceita de 2 a 6 meses (repetidos contam uma vez); fora disso → `400`. Mês sem dados aparece com zeros (RN18.1).
+- A variação traz `absolute` e `percent` (`null` quando o valor anterior é zero); a da taxa de poupança é em pontos percentuais.
+- Aportes e resgates de metas ("Metas/Reserva") não entram: são dinheiro guardado, não gasto nem ganho.
+- O banco soma por categoria e tipo (e por mês, na comparação); `src/rules/reports.js` monta o resultado com as mesmas regras do frontend, e um teste unitário confere que sai igual.
 
 ## Proteção e isolamento dos dados
 
