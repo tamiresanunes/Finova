@@ -133,6 +133,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
 | `GET /api/dashboard/*`         | Sim   | Resumo, evolução, gastos por categoria e últimas transações (veja abaixo)                                                                        |
 | `/api/goals`                   | Sim   | Metas com progresso e status (veja abaixo)                                                                                                       |
+| `/api/budgets`                 | Sim   | Orçamento mensal por categoria (veja abaixo)                                                                                                     |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -221,6 +222,20 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - A meta fica `CONCLUIDA` quando o acumulado chega ao alvo (RN28.5).
 - Excluir o aporte exclui também a transação ligada, numa única operação. Editar ou excluir essa transação pela API de transações atualiza ou apaga o aporte (RN28.4).
 - Aporte de outra meta ou inexistente → `404`.
+
+**Orçamento mensal (RF23, RF24):**
+
+| Rota                                     | Resultado                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/budgets?month=AAAA-MM`         | Uso do orçamento do mês (padrão: mês atual) → `200`                                          |
+| `PUT /api/budgets/:month`                | Salva todos os limites do mês de uma vez: `{ items: [{ categoryId, limit }] }` → `200`       |
+| `POST /api/budgets/:month/copy-previous` | Troca os limites do mês pelos do mês anterior → `200`; sem orçamento no mês anterior → `404` |
+
+- Resposta das três: `{ month, items: [{ category, limit, spent, percent, status }], totals: { limit, spent, remaining, percent }, unbudgeted: [{ category, spent }] }`, com `category: { id, name, color }` (RN24.1 a RN24.3).
+- `spent` é a soma das despesas do mês na categoria, feita pelo banco, sem "Metas/Reserva". `unbudgeted` traz as categorias com gasto e sem limite, do maior gasto para o menor.
+- `status` (RN24.2, comparando em centavos): `DENTRO` (abaixo de 80%), `PROXIMO` (de 80% a 100%) ou `ESTOURADO` (acima de 100%).
+- O `PUT` cria, atualiza e remove: o que não vier em `items` deixa de ter limite (RN23.2: um limite por categoria e mês). Limite > 0 (RN23.1).
+- Só categorias de despesa, padrão ou do próprio usuário: receita, "Metas/Reserva" ou categoria de outro usuário → `400`, com o id da categoria em `field`.
 
 ## Proteção e isolamento dos dados
 
