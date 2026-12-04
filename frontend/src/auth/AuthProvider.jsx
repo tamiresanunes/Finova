@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { setSessionExpiredHandler } from '../services/http.js'
 import { AuthContext } from './AuthContext.js'
 import { readSession, writeSession } from './session.js'
 
@@ -8,16 +9,30 @@ import { readSession, writeSession } from './session.js'
  */
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession)
+  // A API recusou o token (expirado ou inválido): o login avisa por que a pessoa saiu
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   const signIn = useCallback((newSession) => {
     writeSession(newSession)
     setSession(newSession)
+    setSessionExpired(false)
   }, [])
 
   const signOut = useCallback(() => {
     writeSession(null)
     setSession(null)
   }, [])
+
+  // RN30.3: qualquer 401 numa rota com login encerra a sessão; o PrivateRoute leva ao login
+  useEffect(
+    () =>
+      setSessionExpiredHandler(() => {
+        if (!readSession()) return
+        signOut()
+        setSessionExpired(true)
+      }),
+    [signOut],
+  )
 
   // Depois de editar o perfil: o nome novo aparece na hora (ex.: "Olá, ..." no Dashboard)
   const updateUser = useCallback((user) => {
@@ -33,11 +48,12 @@ export default function AuthProvider({ children }) {
       user: session?.user ?? null,
       token: session?.token ?? null,
       isAuthenticated: Boolean(session),
+      sessionExpired,
       signIn,
       signOut,
       updateUser,
     }),
-    [session, signIn, signOut, updateUser],
+    [session, sessionExpired, signIn, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

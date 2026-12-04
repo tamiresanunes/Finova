@@ -18,7 +18,7 @@ function validate({ email, password }) {
 
 /** RF30: entrar com e-mail e senha. Depois do login, a rota leva ao Dashboard. */
 export default function LoginPage() {
-  const { signIn } = useAuth()
+  const { signIn, sessionExpired } = useAuth()
   const [values, setValues] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -76,6 +76,11 @@ export default function LoginPage() {
         {...fieldProps('password')}
       />
 
+      {sessionExpired && !formError && (
+        <p className="auth-form__error" role="status">
+          Sua sessão expirou. Entre novamente.
+        </p>
+      )}
       {formError && (
         <p className="auth-form__error" role="alert">
           {formError}
