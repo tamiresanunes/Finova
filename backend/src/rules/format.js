@@ -13,6 +13,9 @@ export function formatCurrency(value) {
   return withMinusSign(currencyFormatter.format(Number(value)))
 }
 
+/** Texto para comparar sem diferenciar maiúsculas e acentos: "Salário" → "salario". */
+export const normalizeText = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
 /** Percentual de 0 a 100: 45.6 → "46%". */
 export function formatPercent(value, fractionDigits = 0) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—'
