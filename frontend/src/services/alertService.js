@@ -1,7 +1,8 @@
 import { categoriesOf } from '../mocks/db.js'
 import { monthOf, today } from '../utils/date.js'
 import { calcGoalAccumulated, generateAlerts } from '../utils/finance/index.js'
-import { mockRequest } from './request.js'
+import { api } from './http.js'
+import { mockRequest, selectService } from './request.js'
 import { settingsOf } from './settingsService.js'
 
 // Avisos de gasto alto (orçamento, mês no vermelho, gasto fora do padrão) e de metas.
@@ -16,7 +17,7 @@ const GOAL_RULES = ['meta-risco']
 
 /** @typedef {import('../utils/finance/alerts.js').Alert} Alert */
 
-export const alertService = {
+const mockAlertService = {
   /**
    * GET /alerts — alertas ativos (RN07.4), críticos primeiro, sem os dispensados (RN07.5).
    * @returns {Promise<Alert[]>}
@@ -62,3 +63,11 @@ export const alertService = {
     })
   },
 }
+
+// API real (INT04): os alertas são calculados pelo backend, com as mesmas regras
+const apiAlertService = {
+  list: () => api.get('/alerts'),
+  dismiss: (key) => api.post(`/alerts/${encodeURIComponent(key)}/dismiss`),
+}
+
+export const alertService = selectService(mockAlertService, apiAlertService)

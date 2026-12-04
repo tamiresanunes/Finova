@@ -24,6 +24,9 @@ const initialState = {
   budgets: [],
   alerts: [],
   settings: DEFAULT_SETTINGS,
+  // Conta as alterações feitas por `mutate`: quem busca dados direto da API (ex.: os blocos do
+  // Dashboard) busca de novo quando o número muda (RN01.3)
+  changes: 0,
 }
 
 /**
@@ -43,6 +46,8 @@ function reducer(state, action) {
     case 'failed':
       // Se os dados já tinham carregado, continuam na tela; quem chamou mostra o erro
       return state.status === 'ready' ? state : { ...state, status: 'error', error: action.error }
+    case 'changed':
+      return { ...state, changes: state.changes + 1 }
     default:
       throw new Error(`Ação desconhecida: ${action.type}`)
   }
@@ -93,6 +98,7 @@ export default function DataProvider({ children }) {
   const mutate = useCallback(
     async (operation) => {
       const result = await operation()
+      dispatch({ type: 'changed' })
       await reload().catch(() => {})
       return result
     },

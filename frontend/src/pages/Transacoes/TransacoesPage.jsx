@@ -153,7 +153,12 @@ export default function TransacoesPage() {
   let content
   if (status === 'loading' || (!result && list.status === 'loading')) {
     content = (
-      <div className="transactions__loading" aria-busy="true" aria-label="Carregando transações">
+      <div
+        className="transactions__loading"
+        role="status"
+        aria-busy="true"
+        aria-label="Carregando transações"
+      >
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} height={40} />
         ))}

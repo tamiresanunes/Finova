@@ -83,7 +83,7 @@ export default function MetasPage() {
   let content
   if (status === 'loading') {
     content = (
-      <div className="goals-grid" aria-busy="true" aria-label="Carregando metas">
+      <div className="goals-grid" role="status" aria-busy="true" aria-label="Carregando metas">
         {[1, 2, 3, 4].map((key) => (
           <Skeleton key={key} variant="rect" height={170} />
         ))}

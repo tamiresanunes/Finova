@@ -83,9 +83,12 @@ Cada serviço escolhe a implementação com `selectService(simulado, api)`: os m
 | ----------------------- | ----------------------------------------------------------------- | ----- |
 | Login e cadastro        | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`         | INT02 |
 | Transações e categorias | `/transactions` (listagem, criar, editar, excluir), `/categories` | INT03 |
+| Dashboard e alertas     | `/dashboard/*`, `GET /goals?status=active`, `/alerts`             | INT04 |
 
 Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. Recuperar senha e editar o perfil ainda não têm rota no backend.
 
-Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. Enquanto Dashboard, Orçamento e Relatórios ainda calculam no navegador (INT04 a INT07), o estado global busca todas as transações em páginas de 100.
+Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. Enquanto Orçamento, Relatórios e Insights ainda calculam no navegador (INT05 a INT07), o estado global busca todas as transações em páginas de 100.
+
+No Dashboard, cada bloco (resumo, gráficos, últimas transações, metas) busca a sua rota com o hook `useLoad`: mostra skeleton enquanto carrega e, se falhar, só aquele bloco avisa com "Tentar novamente". O resumo vem de `/dashboard/summary`; a variação compara com o mês anterior até o mesmo dia, usando os totais de `GET /transactions`. O gráfico de evolução aceita até 24 meses, como a API. Toda alteração feita por `mutate` soma 1 em `changes` no estado global, e os blocos buscam de novo. Os alertas vêm de `GET /alerts` e "Dispensar" chama `POST /alerts/:key/dismiss`.
 
 Para testar com a API na sua máquina, crie um `.env.development.local` (não vai para o Git) com `VITE_USE_MOCK=false`, suba o backend e reinicie o `npm run dev`.

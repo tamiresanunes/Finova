@@ -1,5 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { dashboardService } from '../../services/index.js'
+import { calcExpensesByCategory } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import ExpensesChart from './ExpensesChart.jsx'
 import { groupSmallCategories } from './groupCategories.js'
@@ -31,20 +33,18 @@ const legendItems = () =>
 
 const money = (value) => formatCurrency(value).replace(/\s/g, ' ')
 
-function renderChart(transactions, props = {}) {
-  render(
-    <ExpensesChart
-      transactions={transactions}
-      categories={categories}
-      month="2026-11"
-      loading={false}
-      {...props}
-    />,
+// A API (ou o simulado) soma as despesas; aqui, com as mesmas regras sobre as transações do teste
+function renderChart(transactions) {
+  vi.spyOn(dashboardService, 'expensesByCategory').mockImplementation(async ({ month }) =>
+    calcExpensesByCategory(transactions, categories, month),
   )
+  render(<ExpensesChart month="2026-11" changes={0} />)
 }
 
+afterEach(() => vi.restoreAllMocks())
+
 describe('gráfico de gastos por categoria', () => {
-  it('mostra só despesas do mês, sem receitas nem Metas/Reserva, da maior para a menor', () => {
+  it('mostra só despesas do mês, sem receitas nem Metas/Reserva, da maior para a menor', async () => {
     renderChart([
       tx('lazer', 250),
       tx('moradia', 750),
@@ -53,20 +53,22 @@ describe('gráfico de gastos por categoria', () => {
       tx('moradia', 999, 'SAIDA', '2026-10-30'),
     ])
 
+    await screen.findByRole('list', { name: 'Despesas por categoria' })
+    expect(dashboardService.expensesByCategory).toHaveBeenCalledWith({ month: '2026-11' })
     expect(legendItems()).toEqual([`Moradia${money(750)}75%`, `Lazer${money(250)}25%`])
     expect(screen.getByText('Total').nextSibling).toHaveTextContent(money(1000))
   })
 
-  it('sem despesas no mês mostra mensagem própria', () => {
+  it('sem despesas no mês mostra mensagem própria', async () => {
     renderChart([tx('salario', 5000, 'ENTRADA')])
-    expect(screen.getByText('Nenhuma despesa neste mês')).toBeInTheDocument()
+    expect(await screen.findByText('Nenhuma despesa neste mês')).toBeInTheDocument()
   })
 
-  it('mostra skeleton enquanto carrega', () => {
-    const { container } = render(
-      <ExpensesChart transactions={[]} categories={[]} month="2026-11" loading />,
-    )
+  it('mostra skeleton enquanto carrega e erro se falhar', async () => {
+    vi.spyOn(dashboardService, 'expensesByCategory').mockRejectedValue(new Error('falhou'))
+    const { container } = render(<ExpensesChart month="2026-11" changes={0} />)
     expect(container.querySelector('.skeleton')).toBeInTheDocument()
+    expect(await screen.findByText('Não foi possível carregar os gastos')).toBeInTheDocument()
   })
 })
 

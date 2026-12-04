@@ -93,7 +93,7 @@ export default function ContasPage() {
   let content
   if (status === 'loading') {
     content = (
-      <div className="bills-grid" aria-busy="true" aria-label="Carregando contas">
+      <div className="bills-grid" role="status" aria-busy="true" aria-label="Carregando contas">
         {[1, 2, 3, 4].map((key) => (
           <Skeleton key={key} variant="rect" height={170} />
         ))}
