@@ -57,14 +57,15 @@ async function readJson(response) {
  * @param {string} path caminho a partir de /api, ex.: "/transactions"
  * @param {{
  *   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', body?: unknown,
- *   query?: Record<string, unknown>, auth?: boolean, timeout?: number,
+ *   query?: Record<string, unknown>, auth?: boolean, timeout?: number, signal?: AbortSignal,
  * }} [options] `auth: false` nas rotas públicas (login e cadastro): elas não mandam token e
- *   um 401 delas (senha errada) não encerra a sessão
+ *   um 401 delas (senha errada) não encerra a sessão. `signal` cancela a chamada (ex.: a busca
+ *   anterior, quando a pessoa continua digitando): ela falha com `code: 'ABORTED'`
  * @returns {Promise<any>} o corpo da resposta, ou `undefined` em 204
  */
 export async function http(
   path,
-  { method = 'GET', body, query, auth = true, timeout = REQUEST_TIMEOUT_MS } = {},
+  { method = 'GET', body, query, auth = true, timeout = REQUEST_TIMEOUT_MS, signal } = {},
 ) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -72,7 +73,14 @@ export async function http(
   if (token) headers.Authorization = `Bearer ${token}`
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeout)
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeout)
+  const cancel = () => controller.abort()
+  if (signal?.aborted) cancel()
+  signal?.addEventListener('abort', cancel)
   let response
   try {
     response = await fetch(`${API_URL}${path}${toQueryString(query)}`, {
@@ -82,6 +90,9 @@ export async function http(
       signal: controller.signal,
     })
   } catch (error) {
+    if (error?.name === 'AbortError' && !timedOut) {
+      throw new ApiError(0, 'A requisição foi cancelada.', undefined, { code: 'ABORTED' })
+    }
     if (error?.name === 'AbortError') {
       throw new ApiError(
         0,
@@ -98,6 +109,7 @@ export async function http(
     )
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
   }
 
   if (response.status === 204) return undefined

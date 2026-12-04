@@ -182,7 +182,7 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 | `sortBy`, `order`        | `date` (padrão), `amount` ou `category` (nome); `desc` (padrão) ou `asc`     |
 | `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
 
-A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
+A resposta é `{ data: [...], meta: { page, pageSize, total, totals } }`, e cada item traz `category: { name, color }`. `totals` (`{ income, expense, balance }`) soma todas as transações do filtro, não só as da página, para os totais acima da tabela. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
 
 **Dashboard:** as somas são feitas pelo banco, na hora da consulta, sem carregar as transações (RN01.3). Sem `month`, as rotas usam o mês atual no fuso do Brasil. Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend). Mês ou parâmetro inválido → `400`.
 

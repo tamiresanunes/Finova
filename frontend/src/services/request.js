@@ -14,6 +14,9 @@ export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 const MOCK_DELAY_MS = import.meta.env.MODE === 'test' ? 0 : 300
 
+/** Código do erro de um método que ainda não passou para a API (com `VITE_USE_MOCK=false`). */
+export const NOT_INTEGRATED = 'NOT_INTEGRATED'
+
 /**
  * Escolhe a implementação de um serviço: a simulada ou a da API, com os mesmos métodos.
  * Um método que a API ainda não tem continua no simulado (que, com a API ligada, responde 503).
@@ -53,7 +56,11 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  * @returns {Promise<T>} cópia do resultado (alterá-la não muda o banco)
  */
 export async function mockRequest(handler, { auth = true } = {}) {
-  if (!USE_MOCK) throw new ApiError(503, 'A conexão com a API ainda não foi feita.')
+  if (!USE_MOCK) {
+    throw new ApiError(503, 'A conexão com a API ainda não foi feita.', undefined, {
+      code: NOT_INTEGRATED,
+    })
+  }
 
   await wait(MOCK_DELAY_MS)
   if (getMockOptions().failRequests) {

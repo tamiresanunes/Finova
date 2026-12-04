@@ -183,7 +183,23 @@ describe('listagem de transações (BE07) no banco real', () => {
       '2026-10-07',
     ])
     expect(body.data[0].category).toEqual({ name: 'Lazer', color: expect.any(String) })
-    expect(body.meta).toEqual({ page: 1, pageSize: 20, total: 6 })
+    expect(body.meta).toEqual({
+      page: 1,
+      pageSize: 20,
+      total: 6,
+      totals: { income: 6200, expense: 1281, balance: 4919 },
+    })
+  })
+
+  it('os totais somam todo o filtro, não só a página (INT03)', async () => {
+    const body = await list('?from=2026-11-01&to=2026-11-30&pageSize=1')
+    expect(body.data).toHaveLength(1)
+    expect(body.meta.totals).toEqual({ income: 6200, expense: 862, balance: 5338 })
+    expect((await list('?q=nada-com-isso')).meta.totals).toEqual({
+      income: 0,
+      expense: 0,
+      balance: 0,
+    })
   })
 
   it('filtros de período, tipo, categorias e valor', async () => {
