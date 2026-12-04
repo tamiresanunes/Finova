@@ -1,4 +1,5 @@
-// As telas acessam os dados só por estes serviços. Na integração (M7) muda só a implementação deles.
+// As telas acessam os dados só por estes serviços. Na integração (M7) muda só a implementação deles:
+// cada um escolhe entre o simulado e a API com selectService (VITE_USE_MOCK).
 export { ApiError, USE_MOCK } from './request.js'
 export { alertService } from './alertService.js'
 export { authService } from './authService.js'
