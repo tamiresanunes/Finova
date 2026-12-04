@@ -22,6 +22,10 @@ vi.mock('./lib/prisma.js', () => {
   const transaction = {
     findMany: async (args) => (calls.findMany.push(args), [row]),
     count: async (args) => (calls.count.push(args), 41),
+    groupBy: async () => [
+      { type: 'ENTRADA', _sum: { amount: '6200.00' } },
+      { type: 'SAIDA', _sum: { amount: '1280.40' } },
+    ],
   }
   return { prisma: { transaction, $transaction: (work) => Promise.all(work) } }
 })
@@ -57,7 +61,12 @@ describe('GET /api/transactions', () => {
           category: { name: 'Alimentação', color: '#f59e0b' },
         },
       ],
-      meta: { page: 1, pageSize: 20, total: 41 },
+      meta: {
+        page: 1,
+        pageSize: 20,
+        total: 41,
+        totals: { income: 6200, expense: 1280.4, balance: 4919.6 },
+      },
     })
   })
 
