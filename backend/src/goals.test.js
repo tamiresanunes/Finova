@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest'
 import app from './app.js'
 import { signToken } from './lib/token.js'
 import { addMonths, today } from './rules/period.js'
-import { validateGoal, validateGoalFilter } from './validators/goalValidator.js'
+import {
+  validateContribution,
+  validateGoal,
+  validateGoalFilter,
+} from './validators/goalValidator.js'
 
 // O CRUD com o banco real está em tests/integration/goals.test.js; aqui, a validação.
 const future = `${addMonths(today().slice(0, 7), 6)}-15`
@@ -64,5 +68,36 @@ describe('rotas de metas', () => {
     expect(response.status).toBe(400)
     expect((await request(app).get('/api/goals?status=x').set(auth)).status).toBe(400)
     expect((await request(app).get('/api/goals')).status).toBe(401)
+  })
+})
+
+describe('validateContribution (RF28)', () => {
+  const aporte = { kind: 'APORTE', amount: 300, date: '2026-11-10', source: 'TRANSACAO' }
+
+  it('aceita aporte e resgate, do saldo ou manuais', () => {
+    expect(validateContribution(aporte)).toEqual(aporte)
+    expect(validateContribution({ ...aporte, kind: 'RESGATE', source: 'MANUAL' })).toMatchObject({
+      kind: 'RESGATE',
+      source: 'MANUAL',
+    })
+    expect(validateContribution({ ...aporte, amount: 10.005 }).amount).toBe(10.01)
+  })
+
+  it('tipo, valor > 0, data e origem obrigatórios', () => {
+    expect(fieldsOf(() => validateContribution({}))).toEqual(['kind', 'amount', 'date', 'source'])
+    for (const amount of [0, -5, 'abc', true]) {
+      expect(fieldsOf(() => validateContribution({ ...aporte, amount }))).toEqual(['amount'])
+    }
+    expect(fieldsOf(() => validateContribution({ ...aporte, date: '2026-02-30' }))).toEqual([
+      'date',
+    ])
+  })
+
+  it('dados inválidos → 400 na rota, antes de ir ao banco', async () => {
+    const response = await request(app)
+      .post('/api/goals/qualquer/contributions')
+      .set('Authorization', `Bearer ${signToken('user-a')}`)
+      .send({ kind: 'X' })
+    expect(response.status).toBe(400)
   })
 })

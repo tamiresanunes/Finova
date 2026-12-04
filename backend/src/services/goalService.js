@@ -26,7 +26,7 @@ function toGoalDto(goal, accumulated, currentDay) {
 }
 
 /** RN28.1: acumulado de cada meta = soma dos aportes, com os resgates negativos (soma no banco). */
-async function accumulatedByGoal(goalIds) {
+export async function accumulatedByGoal(goalIds) {
   if (goalIds.length === 0) return new Map()
   const sums = await prisma.goalContribution.groupBy({
     by: ['goalId'],
@@ -41,7 +41,7 @@ async function describe(goal) {
   return toGoalDto(goal, accumulated, today())
 }
 
-const findGoal = (userId, id) => findOwned(prisma.goal, id, userId, 'Meta não encontrada.')
+export const findGoal = (userId, id) => findOwned(prisma.goal, id, userId, 'Meta não encontrada.')
 
 const MATCHES = {
   all: () => true,
