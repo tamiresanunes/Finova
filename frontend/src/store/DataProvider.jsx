@@ -10,6 +10,7 @@ import {
   transactionService,
   DEFAULT_SETTINGS,
 } from '../services/index.js'
+import { NOT_INTEGRATED } from '../services/request.js'
 import { monthOf, today } from '../utils/date.js'
 import { DataContext } from './DataContext.js'
 
@@ -24,6 +25,16 @@ const initialState = {
   alerts: [],
   settings: DEFAULT_SETTINGS,
 }
+
+/**
+ * Transição da M7: com a API ligada, as áreas que ainda não foram integradas (INT04 a INT07)
+ * respondem NOT_INTEGRATED e entram vazias, para as já integradas funcionarem. Outros erros seguem.
+ */
+const orEmpty = (promise, empty) =>
+  promise.catch((error) => {
+    if (error?.code === NOT_INTEGRATED) return empty
+    throw error
+  })
 
 function reducer(state, action) {
   switch (action.type) {
@@ -50,11 +61,11 @@ export default function DataProvider({ children }) {
         [
           categoryService.list(),
           transactionService.list({ pageSize: 0 }),
-          goalService.list(),
-          billService.list(),
-          budgetService.list(monthOf(today())), // limites do mês atual
-          alertService.list(), // alertas ativos, sem os dispensados e os desligados
-          settingsService.get(),
+          orEmpty(goalService.list(), []),
+          orEmpty(billService.list(), []),
+          orEmpty(budgetService.list(monthOf(today())), []), // limites do mês atual
+          orEmpty(alertService.list(), []), // alertas ativos, sem os dispensados e os desligados
+          orEmpty(settingsService.get(), DEFAULT_SETTINGS),
         ],
       )
       dispatch({
