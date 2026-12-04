@@ -6,6 +6,7 @@ import {
   calcGoalExpectedProgress,
   calcGoalProgress,
   calcGoalStatus,
+  describeGoal,
 } from './goals.js'
 
 // Meta de 100 dias: 01/01/2026 a 11/04/2026
@@ -75,5 +76,25 @@ describe('calcGoalStatus', () => {
 
   it('meta sem aportes começa em dia', () => {
     expect(calcGoalStatus(goal(0), '2026-01-05')).toBe(GOAL_STATUS.ON_TRACK)
+  })
+})
+
+describe('describeGoal', () => {
+  it('traz progresso, quanto falta, progresso esperado e status, como a API', () => {
+    expect(describeGoal(goal(250.5), '2026-02-20')).toEqual({
+      accumulated: 250.5,
+      progressPercent: 25.05,
+      remaining: 749.5,
+      expectedProgressPercent: 50,
+      status: GOAL_STATUS.LATE,
+    })
+  })
+
+  it('acumulado acima do alvo: 100% e nada falta', () => {
+    expect(describeGoal(goal(1200), '2026-02-20')).toMatchObject({
+      progressPercent: 100,
+      remaining: 0,
+      status: GOAL_STATUS.COMPLETED,
+    })
   })
 })

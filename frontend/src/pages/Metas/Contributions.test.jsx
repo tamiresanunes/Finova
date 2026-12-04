@@ -1,14 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App.jsx'
 import AuthProvider from '../../auth/AuthProvider.jsx'
 import { writeSession } from '../../auth/session.js'
 import ToastProvider from '../../components/Toast/ToastProvider.jsx'
 import { GOALS_CATEGORY_ID } from '../../mocks/categories.js'
 import { DEMO_USER } from '../../mocks/seed.js'
-import { goalService, transactionService } from '../../services/index.js'
+import { ApiError, goalService, transactionService } from '../../services/index.js'
 import { mockToken } from '../../services/request.js'
 import { calcBalance } from '../../utils/finance/index.js'
 
@@ -41,6 +41,7 @@ beforeEach(() =>
     token: mockToken(DEMO_USER.id),
   }),
 )
+afterEach(() => vi.restoreAllMocks())
 
 describe('aportes e resgates', () => {
   it('aporte "Tirar do saldo" cria a transação e o saldo diminui', async () => {
@@ -116,6 +117,23 @@ describe('aportes e resgates', () => {
     expect(await balance()).toBeCloseTo(before + 100)
     const { items } = await transactionService.list({ q: 'Resgate: Viagem de férias' })
     expect(items.some((t) => t.type === 'ENTRADA' && t.amount === 100)).toBe(true)
+  })
+
+  it('se a API recusa o resgate, a mensagem dela aparece no campo do valor', async () => {
+    // Ex.: o acumulado mudou em outro aparelho depois que a tela carregou
+    const message = 'O resgate não pode passar do valor acumulado.'
+    vi.spyOn(goalService, 'addContribution').mockRejectedValue(
+      new ApiError(400, 'Verifique os campos destacados.', { amount: message }),
+    )
+    const user = renderPage()
+    const dialog = await openForm(user, 'Resgatar da meta', 'Viagem de férias')
+    await user.type(within(dialog).getByLabelText('Valor'), '100')
+    await user.click(within(dialog).getByRole('button', { name: 'Resgatar' }))
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Valor')).toHaveAccessibleDescription(message),
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('chegar ao valor alvo mostra os parabéns e a meta fica concluída', async () => {

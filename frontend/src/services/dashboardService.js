@@ -1,14 +1,12 @@
 import { categoriesOf } from '../mocks/db.js'
-import { today } from '../utils/date.js'
 import {
   GOAL_STATUS,
   calcBalance,
   calcBalanceEvolution,
   calcExpensesByCategory,
-  calcGoalAccumulated,
-  calcGoalStatus,
   calcMonthTotals,
 } from '../utils/finance/index.js'
+import { toGoal } from './goalService.js'
 import { api } from './http.js'
 import { mockRequest, selectService } from './request.js'
 
@@ -85,17 +83,12 @@ const mockDashboardService = {
    * @returns {Promise<import('./goalService.js').Goal[]>} ordenadas pelo prazo
    */
   activeGoals() {
-    return mockRequest(({ data }) => {
-      const currentDay = today()
-      return data.goals
-        .map((goal) => {
-          const contributions = data.contributions.filter((c) => c.goalId === goal.id)
-          const withTotal = { ...goal, accumulated: calcGoalAccumulated(contributions) }
-          return { ...withTotal, status: calcGoalStatus(withTotal, currentDay) }
-        })
+    return mockRequest(({ data }) =>
+      data.goals
+        .map((goal) => toGoal(data, goal))
         .filter((goal) => goal.status !== GOAL_STATUS.COMPLETED)
-        .sort((a, b) => a.deadline.localeCompare(b.deadline))
-    })
+        .sort((a, b) => a.deadline.localeCompare(b.deadline)),
+    )
   },
 }
 
