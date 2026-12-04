@@ -135,6 +135,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `/api/goals`                   | Sim   | Metas com progresso e status (veja abaixo)                                                                                                       |
 | `/api/budgets`                 | Sim   | Orçamento mensal por categoria (veja abaixo)                                                                                                     |
 | `/api/bills`                   | Sim   | Contas a pagar e a receber (veja abaixo)                                                                                                         |
+| `/api/alerts`                  | Sim   | Alertas ativos e dispensar (veja abaixo)                                                                                                         |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -258,6 +259,31 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - Pagar uma conta já paga → `409 BILL_ALREADY_PAID`, também com dois pedidos ao mesmo tempo.
 - Excluir a transação do pagamento faz a conta voltar para Pendente (RN22.4, feito na API de transações).
 - Conta de outro usuário → `404`.
+
+**Alertas (RF07):**
+
+| Rota                            | Resultado                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /api/alerts`               | `[{ key, rule, severity, title, message, link }]`, com os críticos primeiro, sem os dispensados |
+| `POST /api/alerts/:key/dismiss` | `204`; o alerta não volta enquanto a chave for a mesma                                          |
+
+- **Calculados na hora** (RN07.1 a RN07.4): somem sozinhos quando a condição deixa de existir, por exemplo ao pagar uma conta vencida.
+- **As 8 regras do FE22**, cada uma numa função própria em `src/rules/alerts/`, com os mesmos limites, níveis e textos do frontend:
+
+  | Regra                 | Nível   | Quando dispara                                                                |
+  | --------------------- | ------- | ----------------------------------------------------------------------------- |
+  | `orcamento-estourado` | Crítico | Gasto da categoria acima de 100% do limite do mês                             |
+  | `orcamento-perto`     | Atenção | Gasto da categoria entre 80% e 100% do limite                                 |
+  | `conta-vencida`       | Crítico | Conta sem pagamento com o vencimento já passado                               |
+  | `conta-vencendo`      | Atenção | Conta pendente que vence hoje ou em até 3 dias                                |
+  | `saldo-negativo`      | Crítico | Saldo atual − contas a pagar pendentes do mês < 0                             |
+  | `mes-vermelho`        | Atenção | Despesas do mês maiores que as receitas do mês                                |
+  | `meta-risco`          | Atenção | Meta atrasada, ou com prazo em até 30 dias e abaixo do esperado               |
+  | `gasto-fora-padrao`   | Atenção | Despesa do mês maior que o dobro da média da categoria nos 3 meses anteriores |
+
+- A `key` é `regra:item:AAAA-MM`. Dispensar grava a chave (RN07.5); como ela inclui o mês, o alerta pode voltar no mês seguinte se a condição continuar.
+- As Configurações do usuário (`settings` em `User`) desligam os avisos de gasto alto (`spendingAlerts: false`) e de metas (`goalReminders: false`), como no frontend. Contas e saldo negativo sempre aparecem.
+- Um teste unitário roda o `generateAlerts` do frontend e o da API sobre os mesmos dados e confere que o resultado é idêntico.
 
 ## Proteção e isolamento dos dados
 
