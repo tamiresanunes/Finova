@@ -29,6 +29,18 @@ export function diffDays(from, to) {
   return Math.round((toUTC(to) - toUTC(from)) / 86_400_000)
 }
 
+/**
+ * Mesma data no mês seguinte (ou `months` adiante), como no frontend: o dia 31 vira o último
+ * dia de meses mais curtos. addMonthsToDate('2027-01-31', 1) → '2027-02-28'
+ */
+export function addMonthsToDate(isoDate, months) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10)
+}
+
 /** Soma meses: addMonths('2026-12', 1) → '2027-01'. */
 export function addMonths(month, amount) {
   const [year, monthNumber] = month.split('-').map(Number)

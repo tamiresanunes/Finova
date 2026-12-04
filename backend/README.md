@@ -134,6 +134,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `GET /api/dashboard/*`         | Sim   | Resumo, evolução, gastos por categoria e últimas transações (veja abaixo)                                                                        |
 | `/api/goals`                   | Sim   | Metas com progresso e status (veja abaixo)                                                                                                       |
 | `/api/budgets`                 | Sim   | Orçamento mensal por categoria (veja abaixo)                                                                                                     |
+| `/api/bills`                   | Sim   | Contas a pagar e a receber (veja abaixo)                                                                                                         |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -236,6 +237,27 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - `status` (RN24.2, comparando em centavos): `DENTRO` (abaixo de 80%), `PROXIMO` (de 80% a 100%) ou `ESTOURADO` (acima de 100%).
 - O `PUT` cria, atualiza e remove: o que não vier em `items` deixa de ter limite (RN23.2: um limite por categoria e mês). Limite > 0 (RN23.1).
 - Só categorias de despesa, padrão ou do próprio usuário: receita, "Metas/Reserva" ou categoria de outro usuário → `400`, com o id da categoria em `field`.
+
+**Contas a pagar e a receber (RF25 a RF27):**
+
+| Rota                           | Resultado                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/bills?type=&status=` | Contas pelo vencimento, das mais próximas para as mais distantes. `type`: `PAGAR`/`RECEBER`; `status`: `PENDENTE`/`VENCIDA`/`PAGA` |
+| `GET /api/bills/summary`       | `{ toPayPending, toReceivePending, overdue }`: a pagar e a receber ainda não pagas (vencidas incluídas) e o total vencido          |
+| `POST /api/bills`              | Cria (`type`, `description`, `amount`, `dueDate`, `categoryId`, `recurring` opcional) → `201`                                      |
+| `PUT /api/bills/:id`           | Edita (mesmos campos) → `200`                                                                                                      |
+| `DELETE /api/bills/:id`        | Exclui → `204`. A transação do pagamento, se houver, continua no extrato                                                           |
+| `POST /api/bills/:id/pay`      | Paga ou recebe (`paidAt`, `amount`) → `201 { bill, transaction, nextBill }`                                                        |
+
+- Cada conta vem com `status` (RN26.2: `PAGA` se tem pagamento; `VENCIDA` se o vencimento já passou; `PENDENTE` nos demais casos, inclusive vencendo hoje) e `daysUntilDue` (0 = vence hoje; negativo = vencida). "Hoje" é o dia no fuso do Brasil.
+- A categoria segue o tipo: A pagar → despesa; A receber → receita. Padrão ou do próprio usuário, nunca "Metas/Reserva".
+- **Pagar**, numa única operação no banco (RN26.1, RN25.3):
+  - cria a transação, Saída (A pagar) ou Entrada (A receber), com o valor e a data do pagamento;
+  - preenche `paidAt` e `transactionId`;
+  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos.
+- Pagar uma conta já paga → `409 BILL_ALREADY_PAID`, também com dois pedidos ao mesmo tempo.
+- Excluir a transação do pagamento faz a conta voltar para Pendente (RN22.4, feito na API de transações).
+- Conta de outro usuário → `404`.
 
 ## Proteção e isolamento dos dados
 
