@@ -137,6 +137,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `/api/bills`                   | Sim   | Contas a pagar e a receber (veja abaixo)                                                                                                         |
 | `/api/alerts`                  | Sim   | Alertas ativos e dispensar (veja abaixo)                                                                                                         |
 | `/api/reports`                 | Sim   | Relatório por categoria e comparação entre meses (veja abaixo)                                                                                   |
+| `/api/insights`                | Sim   | Insights do mês (veja abaixo)                                                                                                                    |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -298,6 +299,25 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - A variação traz `absolute` e `percent` (`null` quando o valor anterior é zero); a da taxa de poupança é em pontos percentuais.
 - Aportes e resgates de metas ("Metas/Reserva") não entram: são dinheiro guardado, não gasto nem ganho.
 - O banco soma por categoria e tipo (e por mês, na comparação); `src/rules/reports.js` monta o resultado com as mesmas regras do frontend, e um teste unitário confere que sai igual.
+
+**Insights (RF21):** `GET /api/insights?month=AAAA-MM&limit=5` → `[{ type, title, message, impact }]`, do maior impacto para o menor (`impact` em reais). Padrão: mês atual e 5 (máximo 5); mês ou `limit` inválido → `400`.
+
+- **Os 7 tipos do FE26**, cada um numa função própria em `src/rules/insights/`, com os mesmos dados mínimos, limites e textos do frontend:
+
+  | Tipo                 | Aparece quando                                                                                     |
+  | -------------------- | -------------------------------------------------------------------------------------------------- |
+  | `variacao-categoria` | Gastou numa categoria ≥ 15% e ≥ R$ 50 acima da média dos meses anteriores (pelo menos 2 com dados) |
+  | `reforco-positivo`   | O mesmo, abaixo da média                                                                           |
+  | `maior-gasto`        | O mês tem pelo menos 5 despesas                                                                    |
+  | `taxa-poupanca`      | O mês tem receita (compara com o mês anterior, se houver receita nele)                             |
+  | `projecao-mes`       | É o mês atual, já passou do 7º dia e há despesa                                                    |
+  | `ritmo-meta`         | Há meta ativa com prazo pela frente                                                                |
+  | `gasto-recorrente`   | A mesma descrição aparece nos 3 últimos meses (as 2 de maior valor)                                |
+
+- No mês atual, a variação por categoria compara com a média proporcional aos dias já passados, e só a partir do 7º dia.
+- Aportes e resgates de metas não contam como gasto nem renda. Tipos sem dados suficientes não aparecem (RN21.2).
+- **Só leitura** (RN21.3): a rota não grava nada; um teste garante que nenhuma escrita é feita.
+- Um teste unitário roda o `generateInsights` do frontend e o da API sobre os mesmos dados (mês fechado e mês em andamento) e confere que o resultado é idêntico.
 
 ## Proteção e isolamento dos dados
 
