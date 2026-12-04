@@ -3,6 +3,9 @@
 /** Valor do banco (Decimal, texto ou número; vazio = 0) → número em reais. */
 export const toNumber = (value) => (value == null ? 0 : Number(value))
 
+/** Arredonda para centavos. */
+export const toMoney = (value) => Math.round(Number(value) * 100) / 100
+
 /** Soma valores em reais sem erro de arredondamento (0,10 + 0,20 = 0,30). */
 export const sumMoney = (values) =>
   values.reduce((cents, value) => cents + Math.round(toNumber(value) * 100), 0) / 100
