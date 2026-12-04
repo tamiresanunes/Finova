@@ -224,7 +224,13 @@ describe('goalService', () => {
   it('cria meta com valor inicial como aporte manual, sem mexer no saldo', async () => {
     const before = balanceOf(await allTransactions())
     const goal = await goalService.create({ ...newGoal, initialAmount: 250 })
-    expect(goal.accumulated).toBe(250)
+    // Mesmo formato da API: progresso, quanto falta e status já calculados
+    expect(goal).toMatchObject({
+      accumulated: 250,
+      progressPercent: 12.5,
+      remaining: 1750,
+      status: 'EM_DIA',
+    })
     expect(await goalService.listContributions(goal.id)).toEqual([
       expect.objectContaining({ amount: 250, source: 'MANUAL', transactionId: null }),
     ])
