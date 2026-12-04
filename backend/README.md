@@ -190,13 +190,16 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 
 **Metas:**
 
-| Rota                     | Resultado                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `GET /api/goals?status=` | `active` (as não concluídas, que o Dashboard pede), `completed` ou `all` (padrão), ordenadas pelo prazo |
-| `POST /api/goals`        | Cria (`name`, `targetAmount`, `deadline`, `initialAmount` opcional) → `201`                             |
-| `GET /api/goals/:id`     | Uma meta → `200`                                                                                        |
-| `PUT /api/goals/:id`     | Edita nome, valor alvo e prazo → `200`                                                                  |
-| `DELETE /api/goals/:id`  | Exclui → `204`                                                                                          |
+| Rota                                                  | Resultado                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /api/goals?status=`                              | `active` (as não concluídas, que o Dashboard pede), `completed` ou `all` (padrão), ordenadas pelo prazo  |
+| `POST /api/goals`                                     | Cria (`name`, `targetAmount`, `deadline`, `initialAmount` opcional) → `201`                              |
+| `GET /api/goals/:id`                                  | Uma meta → `200`                                                                                         |
+| `PUT /api/goals/:id`                                  | Edita nome, valor alvo e prazo → `200`                                                                   |
+| `DELETE /api/goals/:id`                               | Exclui → `204`                                                                                           |
+| `GET /api/goals/:id/contributions`                    | Histórico de aportes e resgates, do mais recente para o mais antigo → `200`                              |
+| `POST /api/goals/:id/contributions`                   | Aporte ou resgate (`kind`: `APORTE`/`RESGATE`, `amount`, `date`, `source`: `MANUAL`/`TRANSACAO`) → `201` |
+| `DELETE /api/goals/:id/contributions/:contributionId` | Exclui o aporte e a transação ligada, se houver → `204`                                                  |
 
 - Cada meta vem com os valores calculados na hora (`src/rules/goals.js`, as mesmas regras do frontend):
   - `accumulated`: soma dos aportes, com os resgates negativos (RN28.1);
@@ -208,6 +211,16 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - `initialAmount` (de 0 ao valor alvo) vira um aporte manual de hoje, na mesma operação, sem criar transação.
 - Excluir a meta apaga os aportes, mas as transações deles continuam no extrato (decisão 7).
 - Meta de outro usuário → `404`.
+
+**Aportes e resgates (RF28):**
+
+- O aporte guarda o valor positivo e o resgate, negativo (RN28.3). O acumulado é a soma deles (RN28.1).
+- **Origem `MANUAL`:** só registra na meta; o saldo não muda (RN28.2).
+- **Origem `TRANSACAO` (do saldo):** cria, na mesma operação, uma transação em "Metas/Reserva": Saída "Aporte: <meta>", e o saldo diminui; ou Entrada "Resgate: <meta>", e o saldo aumenta (RN28.2, RN28.3).
+- Resgate maior que o acumulado → `400`.
+- A meta fica `CONCLUIDA` quando o acumulado chega ao alvo (RN28.5).
+- Excluir o aporte exclui também a transação ligada, numa única operação. Editar ou excluir essa transação pela API de transações atualiza ou apaga o aporte (RN28.4).
+- Aporte de outra meta ou inexistente → `404`.
 
 ## Proteção e isolamento dos dados
 
