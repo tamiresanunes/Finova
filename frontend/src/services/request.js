@@ -1,24 +1,29 @@
 import { readSession } from '../auth/session.js'
 import { getMockOptions, loadDb, saveDb } from '../mocks/db.js'
+import { ApiError } from './errors.js'
+import { notifySessionExpired } from './http.js'
 
-/** `VITE_USE_MOCK=false` desliga os dados simulados (a API real é ligada na M7). */
+export { ApiError } from './errors.js'
+
+/**
+ * `VITE_USE_MOCK=false` troca os serviços simulados pelos da API real (src/services/http.js).
+ * Cada serviço passa para a API na sua issue de integração (INT02 a INT07); enquanto isso,
+ * o simulado responde 503 com o modo da API ligado.
+ */
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 const MOCK_DELAY_MS = import.meta.env.MODE === 'test' ? 0 : 300
 
-/** Erro no mesmo formato que a API devolve: status HTTP, mensagem e erros por campo. */
-export class ApiError extends Error {
-  /**
-   * @param {number} status
-   * @param {string} message
-   * @param {Record<string, string>} [fields] mensagem de erro de cada campo inválido
-   */
-  constructor(status, message, fields) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.fields = fields
-  }
+/**
+ * Escolhe a implementação de um serviço: a simulada ou a da API, com os mesmos métodos.
+ * Um método que a API ainda não tem continua no simulado (que, com a API ligada, responde 503).
+ * @template T
+ * @param {T} mock
+ * @param {Partial<T>} [api]
+ * @returns {T}
+ */
+export function selectService(mock, api = {}, useMock = USE_MOCK) {
+  return useMock ? mock : { ...mock, ...api }
 }
 
 /** Lança 400 se algum campo tiver erro. */
@@ -61,7 +66,11 @@ export async function mockRequest(handler, { auth = true } = {}) {
   if (auth) {
     const token = readSession()?.token
     const user = db.users.find((candidate) => mockToken(candidate.id) === token)
-    if (!user) throw new ApiError(401, 'Sua sessão expirou. Entre novamente.')
+    if (!user) {
+      const error = new ApiError(401, 'Sua sessão expirou. Entre novamente.')
+      notifySessionExpired(error)
+      throw error
+    }
     context.user = user
     context.data = db.userData[user.id]
   }

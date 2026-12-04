@@ -8,6 +8,7 @@ import { AuthContext } from './AuthContext.js'
  *   user: { id: string, name: string, email: string } | null,
  *   token: string | null,
  *   isAuthenticated: boolean,
+ *   sessionExpired: boolean,
  *   signIn: (session: { user: object, token: string }) => void,
  *   signOut: () => void,
  * }}

@@ -46,7 +46,7 @@ src/
 ├── mocks/           # Banco simulado no localStorage e dados iniciais
 ├── pages/           # Uma pasta por tela (Dashboard, Transacoes, Metas...)
 ├── routes/          # Caminhos das rotas e proteção de acesso
-├── services/        # Acesso aos dados, um serviço por área (mesmo formato da API)
+├── services/        # Acesso aos dados, um serviço por área, e o cliente HTTP da API (http.js)
 ├── store/           # Estado global com os dados do usuário (DataProvider, useData)
 ├── styles/          # Tokens de cores e tipografia, reset e estilos globais
 ├── test/            # Configuração dos testes
@@ -66,3 +66,14 @@ As telas nunca acessam os dados direto: chamam os serviços de `src/services/`, 
 - Pelo console do navegador, em desenvolvimento:
   - `finovaMock.reset()` volta aos dados iniciais;
   - `finovaMock.setFailure(true)` faz todas as requisições falharem (para testar as telas de erro); `false` desliga.
+
+## API real
+
+Com `VITE_USE_MOCK=false`, os serviços chamam o backend em `VITE_API_URL` pelo cliente de `src/services/http.js`:
+
+- envia e recebe JSON e manda `Authorization: Bearer <token>` quando há sessão (`auth: false` nas rotas públicas, como login e cadastro);
+- todo erro vira um `ApiError` com `status`, `code`, `message` e `details`, como a API devolve, e com `fields` (`{ campo: mensagem }`), que os formulários usam para destacar os campos;
+- sem resposta em 15 segundos, a chamada é cancelada com uma mensagem amigável (`code: 'TIMEOUT'`); sem conexão, `code: 'NETWORK_ERROR'`;
+- um 401 numa rota com login encerra a sessão e o login avisa "Sua sessão expirou. Entre novamente." (o banco simulado faz o mesmo).
+
+Cada serviço escolhe a implementação com `selectService(simulado, api)`: os métodos que ainda não foram integrados continuam no simulado, que responde 503 com a API ligada. Os simulados continuam disponíveis para desenvolvimento e testes.
