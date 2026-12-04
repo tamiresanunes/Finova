@@ -11,6 +11,7 @@ export {
   calcGoalExpectedProgress,
   calcGoalProgress,
   calcGoalStatus,
+  describeGoal,
 } from './goals.js'
 export {
   calcBalance,
