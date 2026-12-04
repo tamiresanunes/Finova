@@ -15,6 +15,20 @@ export function currentMonth(now = new Date(), timeZone = TIME_ZONE) {
   return `${parts.year}-${parts.month}`
 }
 
+/** Data de hoje em "AAAA-MM-DD", no fuso do Brasil. */
+export function today(now = new Date(), timeZone = TIME_ZONE) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
+}
+
+/** Dias entre duas datas "AAAA-MM-DD" (to − from), sem efeito de fuso ou horário de verão. */
+export function diffDays(from, to) {
+  const toUTC = (isoDate) => {
+    const [year, month, day] = isoDate.split('-').map(Number)
+    return Date.UTC(year, month - 1, day)
+  }
+  return Math.round((toUTC(to) - toUTC(from)) / 86_400_000)
+}
+
 /** Soma meses: addMonths('2026-12', 1) → '2027-01'. */
 export function addMonths(month, amount) {
   const [year, monthNumber] = month.split('-').map(Number)
