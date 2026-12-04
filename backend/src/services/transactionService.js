@@ -1,6 +1,7 @@
 import { AppError } from '../lib/errors.js'
 import { findOwned } from '../lib/ownership.js'
 import { prisma } from '../lib/prisma.js'
+import { sumMoney, toNumber } from '../rules/money.js'
 
 // "AAAA-MM-DD" ↔ Date à meia-noite UTC (a coluna guarda só o dia)
 export const toDateOnly = (iso) => new Date(`${iso}T00:00:00.000Z`)
@@ -76,13 +77,18 @@ function listOrder({ sortBy, order }) {
 
 /**
  * GET /transactions — RF10 a RF13: filtros, busca, ordenação e paginação.
- * Cada item traz o nome e a cor da categoria.
- * @returns {Promise<{ data: object[], meta: { page: number, pageSize: number, total: number } }>}
+ * Cada item traz o nome e a cor da categoria. `meta.totals` soma todas as transações do filtro
+ * (não só as da página), para os totais acima da tabela.
+ * @returns {Promise<{
+ *   data: object[],
+ *   meta: { page: number, pageSize: number, total: number,
+ *     totals: { income: number, expense: number, balance: number } },
+ * }>}
  */
 export async function listTransactions(userId, query) {
   const { page, pageSize } = query
   const where = listWhere(userId, query)
-  const [items, total] = await prisma.$transaction([
+  const [items, total, sums] = await prisma.$transaction([
     prisma.transaction.findMany({
       where,
       orderBy: listOrder(query),
@@ -91,10 +97,19 @@ export async function listTransactions(userId, query) {
       include: { category: { select: { name: true, color: true } } },
     }),
     prisma.transaction.count({ where }),
+    prisma.transaction.groupBy({ by: ['type'], where, _sum: { amount: true } }),
   ])
+  const sumOf = (type) => toNumber(sums.find((s) => s.type === type)?._sum.amount)
+  const income = sumOf('ENTRADA')
+  const expense = sumOf('SAIDA')
   return {
     data: items.map((t) => ({ ...toTransactionDto(t), category: t.category })),
-    meta: { page, pageSize, total },
+    meta: {
+      page,
+      pageSize,
+      total,
+      totals: { income, expense, balance: sumMoney([income, -expense]) },
+    },
   }
 }
 
