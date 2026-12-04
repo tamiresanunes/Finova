@@ -4,6 +4,7 @@ import { requireAuth } from '../middlewares/requireAuth.js'
 import { authRoutes } from './authRoutes.js'
 import { categoryRoutes } from './categoryRoutes.js'
 import { dashboardRoutes } from './dashboardRoutes.js'
+import { goalRoutes } from './goalRoutes.js'
 import { transactionRoutes } from './transactionRoutes.js'
 
 /**
@@ -22,3 +23,4 @@ routes.use('/auth', authRoutes) // register e login são públicas; /auth/me usa
 routes.use('/categories', requireAuth, categoryRoutes)
 routes.use('/transactions', requireAuth, transactionRoutes)
 routes.use('/dashboard', requireAuth, dashboardRoutes)
+routes.use('/goals', requireAuth, goalRoutes)
