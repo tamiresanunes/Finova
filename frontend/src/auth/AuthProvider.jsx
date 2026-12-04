@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { authService } from '../services/authService.js'
 import { setSessionExpiredHandler } from '../services/http.js'
 import { AuthContext } from './AuthContext.js'
 import { readSession, writeSession } from './session.js'
 
 /**
  * Guarda a sessão do usuário e a mantém ao recarregar a página.
- * Quem cria a sessão é a tela de login (FE07 com mock, INT02 com a API).
+ * Quem cria a sessão são as telas de login e cadastro (com o mock ou com a API).
  */
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession)
@@ -37,11 +38,26 @@ export default function AuthProvider({ children }) {
   // Depois de editar o perfil: o nome novo aparece na hora (ex.: "Olá, ..." no Dashboard)
   const updateUser = useCallback((user) => {
     setSession((current) => {
+      if (!current) return current
       const next = { ...current, user }
       writeSession(next)
       return next
     })
   }, [])
+
+  // Ao abrir o app com uma sessão salva, confirma o token com GET /auth/me e atualiza os dados
+  // do usuário. Token recusado → 401 → o aviso acima encerra a sessão. Sem conexão, a sessão fica.
+  useEffect(() => {
+    if (!readSession()) return
+    let active = true
+    authService
+      .me()
+      .then((user) => active && updateUser(user))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [updateUser])
 
   const value = useMemo(
     () => ({

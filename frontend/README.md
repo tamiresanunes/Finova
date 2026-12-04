@@ -77,3 +77,11 @@ Com `VITE_USE_MOCK=false`, os serviços chamam o backend em `VITE_API_URL` pelo 
 - um 401 numa rota com login encerra a sessão e o login avisa "Sua sessão expirou. Entre novamente." (o banco simulado faz o mesmo).
 
 Cada serviço escolhe a implementação com `selectService(simulado, api)`: os métodos que ainda não foram integrados continuam no simulado, que responde 503 com a API ligada. Os simulados continuam disponíveis para desenvolvimento e testes.
+
+| Área             | Rotas da API                                              | Issue |
+| ---------------- | --------------------------------------------------------- | ----- |
+| Login e cadastro | `POST /auth/login`, `POST /auth/register`, `GET /auth/me` | INT02 |
+
+Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. Recuperar senha e editar o perfil ainda não têm rota no backend.
+
+Para testar com a API na sua máquina, crie um `.env.development.local` (não vai para o Git) com `VITE_USE_MOCK=false`, suba o backend e reinicie o `npm run dev`.
