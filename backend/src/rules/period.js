@@ -15,6 +15,20 @@ export function currentMonth(now = new Date(), timeZone = TIME_ZONE) {
   return `${parts.year}-${parts.month}`
 }
 
+/** Soma meses: addMonths('2026-12', 1) → '2027-01'. */
+export function addMonths(month, amount) {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const date = new Date(Date.UTC(year, monthNumber - 1 + amount, 1))
+  return date.toISOString().slice(0, 7)
+}
+
+/** Meses de `from` a `to`, os dois inclusive: ['2026-11', '2026-12', '2027-01'] */
+export function monthsBetween(from, to) {
+  const months = []
+  for (let month = from; month <= to; month = addMonths(month, 1)) months.push(month)
+  return months
+}
+
 /**
  * Primeiro e último dia do mês, como Date à meia-noite UTC (o banco guarda só o dia).
  * @param {string} month "AAAA-MM"
