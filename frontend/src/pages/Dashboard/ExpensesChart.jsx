@@ -1,8 +1,11 @@
+import { useCallback } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import Card from '../../components/Card/Card.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
-import { calcExpensesByCategory } from '../../utils/finance/index.js'
+import { dashboardService } from '../../services/index.js'
+import { useLoad } from '../../store/useLoad.js'
 import { formatCurrency, formatPercent } from '../../utils/format.js'
 import { groupSmallCategories } from './groupCategories.js'
 
@@ -22,16 +25,23 @@ function SliceTooltip({ active, payload }) {
 }
 
 /**
- * RF04: divisão das despesas do mês por categoria, sem receitas nem "Metas/Reserva" (RN04.1 a RN04.3).
- * @param {{ transactions: object[], categories: object[], month: string, loading: boolean }} props
+ * RF04: divisão das despesas do mês por categoria, sem receitas nem "Metas/Reserva" (RN04.1 a RN04.3),
+ * vinda de GET /dashboard/expenses-by-category.
+ * @param {{ month: string, changes: number }} props
  */
-export default function ExpensesChart({ transactions, categories, month, loading }) {
-  const items = calcExpensesByCategory(transactions, categories, month)
+export default function ExpensesChart({ month, changes }) {
+  const expenses = useLoad(
+    useCallback(() => dashboardService.expensesByCategory({ month }), [month]),
+    changes,
+  )
+  const items = expenses.data ?? []
   const slices = groupSmallCategories(items)
   const total = items.reduce((sum, item) => sum + item.total, 0)
 
   let content
-  if (loading) {
+  if (expenses.status === 'error') {
+    content = <LoadError title="Não foi possível carregar os gastos" onRetry={expenses.retry} />
+  } else if (!expenses.data) {
     content = <Skeleton variant="circle" width={CHART_SIZE} height={CHART_SIZE} />
   } else if (items.length === 0) {
     content = (

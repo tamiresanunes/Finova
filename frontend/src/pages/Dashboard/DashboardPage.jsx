@@ -6,7 +6,9 @@ import Icon from '../../components/Icon/Icon.jsx'
 import MonthSelector from '../../components/MonthSelector/MonthSelector.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
+import { dashboardService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
+import { useLoad } from '../../store/useLoad.js'
 import { useTransactionForm } from '../../transactions/useTransactionForm.js'
 import { monthOf, today } from '../../utils/date.js'
 import InsightsCard from '../../insights/InsightsCard.jsx'
@@ -27,11 +29,18 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const monthName = (month) =>
   new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(`${month}-15T12:00:00`))
 
-/** Visão geral das finanças. O mês escolhido fica na URL (?mes=AAAA-MM) e vale para todos os blocos. */
+const loadActiveGoals = () => dashboardService.activeGoals()
+
+/**
+ * Visão geral das finanças. O mês escolhido fica na URL (?mes=AAAA-MM) e vale para todos os blocos.
+ * Cada bloco busca os próprios dados em paralelo (um que falha não derruba os outros) e busca de
+ * novo depois de qualquer alteração (`changes`, RN01.3).
+ */
 export default function DashboardPage() {
   const { user } = useAuth()
   const data = useData()
-  const { status, transactions, categories, goals } = data
+  const { status, changes } = data
+  const goals = useLoad(loadActiveGoals, changes)
   const [searchParams, setSearchParams] = useSearchParams()
   const { openTransactionForm } = useTransactionForm()
   const firstName = user?.name?.split(' ')[0] ?? ''
@@ -66,36 +75,22 @@ export default function DashboardPage() {
       />
       <div className="dashboard">
         <SummaryCards
-          transactions={transactions}
-          goals={goals}
           month={month}
           today={currentDay}
-          loading={loading}
+          changes={changes}
+          goals={goals}
           hideValues={data.settings.hideBalances}
         />
         <div className="dashboard__row dashboard__row--three">
-          {lazyChart(
-            <IncomeExpenseChart transactions={transactions} month={month} loading={loading} />,
-          )}
-          {lazyChart(<BalanceChart transactions={transactions} month={month} loading={loading} />)}
+          {lazyChart(<IncomeExpenseChart month={month} changes={changes} />)}
+          {lazyChart(<BalanceChart month={month} changes={changes} />)}
           <AlertsCard alerts={data.alerts} loading={loading} />
         </div>
         <div className="dashboard__row">
-          <RecentTransactions
-            transactions={transactions}
-            categories={categories}
-            loading={loading}
-          />
+          <RecentTransactions changes={changes} />
           <div className="dashboard__column">
-            {lazyChart(
-              <ExpensesChart
-                transactions={transactions}
-                categories={categories}
-                month={month}
-                loading={loading}
-              />,
-            )}
-            <GoalsSummary goals={goals} today={currentDay} loading={loading} />
+            {lazyChart(<ExpensesChart month={month} changes={changes} />)}
+            <GoalsSummary goals={goals} />
             <InsightsCard
               month={month}
               today={currentDay}
