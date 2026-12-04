@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { health } from '../controllers/healthController.js'
 import { requireAuth } from '../middlewares/requireAuth.js'
 import { authRoutes } from './authRoutes.js'
+import { budgetRoutes } from './budgetRoutes.js'
 import { categoryRoutes } from './categoryRoutes.js'
 import { dashboardRoutes } from './dashboardRoutes.js'
 import { goalRoutes } from './goalRoutes.js'
@@ -24,3 +25,4 @@ routes.use('/categories', requireAuth, categoryRoutes)
 routes.use('/transactions', requireAuth, transactionRoutes)
 routes.use('/dashboard', requireAuth, dashboardRoutes)
 routes.use('/goals', requireAuth, goalRoutes)
+routes.use('/budgets', requireAuth, budgetRoutes)
