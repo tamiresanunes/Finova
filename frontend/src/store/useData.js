@@ -13,6 +13,7 @@ import { DataContext } from './DataContext.js'
  *   bills: import('../services/billService.js').Bill[],
  *   budgets: import('../services/budgetService.js').Budget[],  limites do mês atual
  *   alerts: import('../utils/finance/alerts.js').Alert[],  alertas ativos, sem os dispensados
+ *   changes: number,  conta as alterações feitas por `mutate` (os blocos do Dashboard buscam de novo)
  *   reload: () => Promise<void>,
  *   mutate: <T>(operation: () => Promise<T>) => Promise<T>,
  *   resetData: () => Promise<void>,
