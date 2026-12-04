@@ -77,6 +77,7 @@ src/
 ├── controllers/     # Recebem a requisição e devolvem a resposta
 ├── validators/      # Conferem e limpam os dados recebidos (400 com o erro de cada campo)
 ├── services/        # Regras de negócio e acesso ao banco
+├── rules/           # Cálculos puros, os mesmos do frontend (valores, meses e, depois, metas e alertas)
 ├── middlewares/     # Login obrigatório (requireAuth), rota inexistente e tratamento de erros
 ├── lib/             # Configuração (env), banco (prisma), token JWT e a classe de erro
 ├── test/            # Banco simulado em memória para os testes unitários
@@ -89,8 +90,6 @@ prisma/
 prisma.config.js     # Configuração do CLI do Prisma (lê as variáveis pelo mesmo env.js da API)
 neon.ts              # Configuração do projeto no Neon (usada pelo CLI do Neon)
 ```
-
-A pasta `rules/` (cálculos financeiros, os mesmos do frontend) entra nas próximas issues.
 
 ## Testes
 
@@ -132,6 +131,13 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `GET /api/transactions/:id`    | Sim   | Uma transação → `200`                                                                                                                            |
 | `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
 | `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
+| `GET /api/dashboard/*`         | Sim   | Resumo, evolução, gastos por categoria e últimas transações (veja abaixo)                                                                        |
+| `/api/goals`                   | Sim   | Metas com progresso e status (veja abaixo)                                                                                                       |
+| `/api/budgets`                 | Sim   | Orçamento mensal por categoria (veja abaixo)                                                                                                     |
+| `/api/bills`                   | Sim   | Contas a pagar e a receber (veja abaixo)                                                                                                         |
+| `/api/alerts`                  | Sim   | Alertas ativos e dispensar (veja abaixo)                                                                                                         |
+| `/api/reports`                 | Sim   | Relatório por categoria e comparação entre meses (veja abaixo)                                                                                   |
+| `/api/insights`                | Sim   | Insights do mês (veja abaixo)                                                                                                                    |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -177,6 +183,141 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 | `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
 
 A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
+
+**Dashboard:** as somas são feitas pelo banco, na hora da consulta, sem carregar as transações (RN01.3). Sem `month`, as rotas usam o mês atual no fuso do Brasil. Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend). Mês ou parâmetro inválido → `400`.
+
+| Rota                                             | Resposta                                                                                                                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/dashboard/summary?month=`              | `{ month, balance, monthIncome, monthExpense }`: saldo de todos os meses (RN01.1, RN01.2) e receitas e despesas só do mês (RN02.1, RN02.2)                                                           |
+| `GET /api/dashboard/evolution?from=&to=`         | `[{ month, income, expense, balance }]`, um item por mês, com zeros nos meses sem transações e o saldo acumulado contando tudo o que veio antes (RN03.1, RN03.2). Padrão: os últimos 6 meses; até 24 |
+| `GET /api/dashboard/expenses-by-category?month=` | `[{ categoryId, name, color, total, percent }]`, do maior para o menor: só despesas, sem "Metas/Reserva" (RN04.1 a RN04.3); `percent` sobre o total dessas despesas                                  |
+| `GET /api/dashboard/recent?limit=`               | As transações mais recentes, de qualquer mês, no formato da listagem (RN05.1, RN05.2). Padrão 5, máximo 20                                                                                           |
+
+**Metas:**
+
+| Rota                                                  | Resultado                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /api/goals?status=`                              | `active` (as não concluídas, que o Dashboard pede), `completed` ou `all` (padrão), ordenadas pelo prazo  |
+| `POST /api/goals`                                     | Cria (`name`, `targetAmount`, `deadline`, `initialAmount` opcional) → `201`                              |
+| `GET /api/goals/:id`                                  | Uma meta → `200`                                                                                         |
+| `PUT /api/goals/:id`                                  | Edita nome, valor alvo e prazo → `200`                                                                   |
+| `DELETE /api/goals/:id`                               | Exclui → `204`                                                                                           |
+| `GET /api/goals/:id/contributions`                    | Histórico de aportes e resgates, do mais recente para o mais antigo → `200`                              |
+| `POST /api/goals/:id/contributions`                   | Aporte ou resgate (`kind`: `APORTE`/`RESGATE`, `amount`, `date`, `source`: `MANUAL`/`TRANSACAO`) → `201` |
+| `DELETE /api/goals/:id/contributions/:contributionId` | Exclui o aporte e a transação ligada, se houver → `204`                                                  |
+
+- Cada meta vem com os valores calculados na hora (`src/rules/goals.js`, as mesmas regras do frontend):
+  - `accumulated`: soma dos aportes, com os resgates negativos (RN28.1);
+  - `progressPercent`: acumulado ÷ alvo, de 0 a 100 (RN06.1, RN15.1);
+  - `remaining`: quanto falta para o alvo;
+  - `expectedProgressPercent`: o progresso esperado para hoje (tempo decorrido ÷ tempo total);
+  - `status`: `CONCLUIDA` (chegou ao alvo), `ATRASADA` (o prazo passou, ou o progresso está mais de 10 p.p. abaixo do esperado) ou `EM_DIA` (RN16.1, RN16.2).
+- Nome, valor alvo (> 0) e prazo são obrigatórios (RN14.1, RN14.2). Ao criar, o prazo não pode estar no passado (no fuso do Brasil); ao editar, pode.
+- `initialAmount` (de 0 ao valor alvo) vira um aporte manual de hoje, na mesma operação, sem criar transação.
+- Excluir a meta apaga os aportes, mas as transações deles continuam no extrato (decisão 7).
+- Meta de outro usuário → `404`.
+
+**Aportes e resgates (RF28):**
+
+- O aporte guarda o valor positivo e o resgate, negativo (RN28.3). O acumulado é a soma deles (RN28.1).
+- **Origem `MANUAL`:** só registra na meta; o saldo não muda (RN28.2).
+- **Origem `TRANSACAO` (do saldo):** cria, na mesma operação, uma transação em "Metas/Reserva": Saída "Aporte: <meta>", e o saldo diminui; ou Entrada "Resgate: <meta>", e o saldo aumenta (RN28.2, RN28.3).
+- Resgate maior que o acumulado → `400`.
+- A meta fica `CONCLUIDA` quando o acumulado chega ao alvo (RN28.5).
+- Excluir o aporte exclui também a transação ligada, numa única operação. Editar ou excluir essa transação pela API de transações atualiza ou apaga o aporte (RN28.4).
+- Aporte de outra meta ou inexistente → `404`.
+
+**Orçamento mensal (RF23, RF24):**
+
+| Rota                                     | Resultado                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/budgets?month=AAAA-MM`         | Uso do orçamento do mês (padrão: mês atual) → `200`                                          |
+| `PUT /api/budgets/:month`                | Salva todos os limites do mês de uma vez: `{ items: [{ categoryId, limit }] }` → `200`       |
+| `POST /api/budgets/:month/copy-previous` | Troca os limites do mês pelos do mês anterior → `200`; sem orçamento no mês anterior → `404` |
+
+- Resposta das três: `{ month, items: [{ category, limit, spent, percent, status }], totals: { limit, spent, remaining, percent }, unbudgeted: [{ category, spent }] }`, com `category: { id, name, color }` (RN24.1 a RN24.3).
+- `spent` é a soma das despesas do mês na categoria, feita pelo banco, sem "Metas/Reserva". `unbudgeted` traz as categorias com gasto e sem limite, do maior gasto para o menor.
+- `status` (RN24.2, comparando em centavos): `DENTRO` (abaixo de 80%), `PROXIMO` (de 80% a 100%) ou `ESTOURADO` (acima de 100%).
+- O `PUT` cria, atualiza e remove: o que não vier em `items` deixa de ter limite (RN23.2: um limite por categoria e mês). Limite > 0 (RN23.1).
+- Só categorias de despesa, padrão ou do próprio usuário: receita, "Metas/Reserva" ou categoria de outro usuário → `400`, com o id da categoria em `field`.
+
+**Contas a pagar e a receber (RF25 a RF27):**
+
+| Rota                           | Resultado                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/bills?type=&status=` | Contas pelo vencimento, das mais próximas para as mais distantes. `type`: `PAGAR`/`RECEBER`; `status`: `PENDENTE`/`VENCIDA`/`PAGA` |
+| `GET /api/bills/summary`       | `{ toPayPending, toReceivePending, overdue }`: a pagar e a receber ainda não pagas (vencidas incluídas) e o total vencido          |
+| `POST /api/bills`              | Cria (`type`, `description`, `amount`, `dueDate`, `categoryId`, `recurring` opcional) → `201`                                      |
+| `PUT /api/bills/:id`           | Edita (mesmos campos) → `200`                                                                                                      |
+| `DELETE /api/bills/:id`        | Exclui → `204`. A transação do pagamento, se houver, continua no extrato                                                           |
+| `POST /api/bills/:id/pay`      | Paga ou recebe (`paidAt`, `amount`) → `201 { bill, transaction, nextBill }`                                                        |
+
+- Cada conta vem com `status` (RN26.2: `PAGA` se tem pagamento; `VENCIDA` se o vencimento já passou; `PENDENTE` nos demais casos, inclusive vencendo hoje) e `daysUntilDue` (0 = vence hoje; negativo = vencida). "Hoje" é o dia no fuso do Brasil.
+- A categoria segue o tipo: A pagar → despesa; A receber → receita. Padrão ou do próprio usuário, nunca "Metas/Reserva".
+- **Pagar**, numa única operação no banco (RN26.1, RN25.3):
+  - cria a transação, Saída (A pagar) ou Entrada (A receber), com o valor e a data do pagamento;
+  - preenche `paidAt` e `transactionId`;
+  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos.
+- Pagar uma conta já paga → `409 BILL_ALREADY_PAID`, também com dois pedidos ao mesmo tempo.
+- Excluir a transação do pagamento faz a conta voltar para Pendente (RN22.4, feito na API de transações).
+- Conta de outro usuário → `404`.
+
+**Alertas (RF07):**
+
+| Rota                            | Resultado                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /api/alerts`               | `[{ key, rule, severity, title, message, link }]`, com os críticos primeiro, sem os dispensados |
+| `POST /api/alerts/:key/dismiss` | `204`; o alerta não volta enquanto a chave for a mesma                                          |
+
+- **Calculados na hora** (RN07.1 a RN07.4): somem sozinhos quando a condição deixa de existir, por exemplo ao pagar uma conta vencida.
+- **As 8 regras do FE22**, cada uma numa função própria em `src/rules/alerts/`, com os mesmos limites, níveis e textos do frontend:
+
+  | Regra                 | Nível   | Quando dispara                                                                |
+  | --------------------- | ------- | ----------------------------------------------------------------------------- |
+  | `orcamento-estourado` | Crítico | Gasto da categoria acima de 100% do limite do mês                             |
+  | `orcamento-perto`     | Atenção | Gasto da categoria entre 80% e 100% do limite                                 |
+  | `conta-vencida`       | Crítico | Conta sem pagamento com o vencimento já passado                               |
+  | `conta-vencendo`      | Atenção | Conta pendente que vence hoje ou em até 3 dias                                |
+  | `saldo-negativo`      | Crítico | Saldo atual − contas a pagar pendentes do mês < 0                             |
+  | `mes-vermelho`        | Atenção | Despesas do mês maiores que as receitas do mês                                |
+  | `meta-risco`          | Atenção | Meta atrasada, ou com prazo em até 30 dias e abaixo do esperado               |
+  | `gasto-fora-padrao`   | Atenção | Despesa do mês maior que o dobro da média da categoria nos 3 meses anteriores |
+
+- A `key` é `regra:item:AAAA-MM`. Dispensar grava a chave (RN07.5); como ela inclui o mês, o alerta pode voltar no mês seguinte se a condição continuar.
+- As Configurações do usuário (`settings` em `User`) desligam os avisos de gasto alto (`spendingAlerts: false`) e de metas (`goalReminders: false`), como no frontend. Contas e saldo negativo sempre aparecem.
+- Um teste unitário roda o `generateAlerts` do frontend e o da API sobre os mesmos dados e confere que o resultado é idêntico.
+
+**Relatórios (RF17 a RF19):**
+
+| Rota                                                        | Resultado                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/reports/categories?from=AAAA-MM-DD&to=AAAA-MM-DD` | `{ from, to, totals: { income, expense, result }, expenses, incomes }`; cada linha com `categoryId`, `name`, `color`, `total`, `percent` (sobre o total do mesmo tipo) e `count`, da maior para a menor                             |
+| `GET /api/reports/compare?months=AAAA-MM,AAAA-MM,...`       | Por mês, em ordem: `income`, `expense`, `result`, `savingsRate` (resultado ÷ receitas, em %; `null` sem receitas), `topCategories` (as 5 maiores despesas) e `variation` em relação ao mês anterior da seleção (`null` no primeiro) |
+
+- Qualquer intervalo de datas, com os dois dias incluídos (RN17.1, RN19.1). Data inicial depois da final ou intervalo maior que 24 meses → `400`.
+- A comparação aceita de 2 a 6 meses (repetidos contam uma vez); fora disso → `400`. Mês sem dados aparece com zeros (RN18.1).
+- A variação traz `absolute` e `percent` (`null` quando o valor anterior é zero); a da taxa de poupança é em pontos percentuais.
+- Aportes e resgates de metas ("Metas/Reserva") não entram: são dinheiro guardado, não gasto nem ganho.
+- O banco soma por categoria e tipo (e por mês, na comparação); `src/rules/reports.js` monta o resultado com as mesmas regras do frontend, e um teste unitário confere que sai igual.
+
+**Insights (RF21):** `GET /api/insights?month=AAAA-MM&limit=5` → `[{ type, title, message, impact }]`, do maior impacto para o menor (`impact` em reais). Padrão: mês atual e 5 (máximo 5); mês ou `limit` inválido → `400`.
+
+- **Os 7 tipos do FE26**, cada um numa função própria em `src/rules/insights/`, com os mesmos dados mínimos, limites e textos do frontend:
+
+  | Tipo                 | Aparece quando                                                                                     |
+  | -------------------- | -------------------------------------------------------------------------------------------------- |
+  | `variacao-categoria` | Gastou numa categoria ≥ 15% e ≥ R$ 50 acima da média dos meses anteriores (pelo menos 2 com dados) |
+  | `reforco-positivo`   | O mesmo, abaixo da média                                                                           |
+  | `maior-gasto`        | O mês tem pelo menos 5 despesas                                                                    |
+  | `taxa-poupanca`      | O mês tem receita (compara com o mês anterior, se houver receita nele)                             |
+  | `projecao-mes`       | É o mês atual, já passou do 7º dia e há despesa                                                    |
+  | `ritmo-meta`         | Há meta ativa com prazo pela frente                                                                |
+  | `gasto-recorrente`   | A mesma descrição aparece nos 3 últimos meses (as 2 de maior valor)                                |
+
+- No mês atual, a variação por categoria compara com a média proporcional aos dias já passados, e só a partir do 7º dia.
+- Aportes e resgates de metas não contam como gasto nem renda. Tipos sem dados suficientes não aparecem (RN21.2).
+- **Só leitura** (RN21.3): a rota não grava nada; um teste garante que nenhuma escrita é feita.
+- Um teste unitário roda o `generateInsights` do frontend e o da API sobre os mesmos dados (mês fechado e mês em andamento) e confere que o resultado é idêntico.
 
 ## Proteção e isolamento dos dados
 

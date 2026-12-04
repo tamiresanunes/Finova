@@ -1,8 +1,9 @@
 import { AppError } from '../lib/errors.js'
+import { toMoney } from '../rules/money.js'
 import { TRANSACTION_TYPES } from './categoryValidator.js'
 
 // Decimal(12,2): até 9.999.999.999,99
-const MAX_AMOUNT = 9_999_999_999.99
+export const MAX_AMOUNT = 9_999_999_999.99
 const MAX_DESCRIPTION = 120
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -87,9 +88,6 @@ export function validateTransactionQuery(query = {}) {
   }
   return { ...filters, sortBy, order, page, pageSize }
 }
-
-/** Arredonda para centavos. */
-const toMoney = (value) => Math.round(Number(value) * 100) / 100
 
 /**
  * RN08.1 a RN08.3: data, descrição, categoria, valor e tipo obrigatórios; valor > 0;
