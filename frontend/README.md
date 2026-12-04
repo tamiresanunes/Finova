@@ -74,14 +74,18 @@ Com `VITE_USE_MOCK=false`, os serviços chamam o backend em `VITE_API_URL` pelo 
 - envia e recebe JSON e manda `Authorization: Bearer <token>` quando há sessão (`auth: false` nas rotas públicas, como login e cadastro);
 - todo erro vira um `ApiError` com `status`, `code`, `message` e `details`, como a API devolve, e com `fields` (`{ campo: mensagem }`), que os formulários usam para destacar os campos;
 - sem resposta em 15 segundos, a chamada é cancelada com uma mensagem amigável (`code: 'TIMEOUT'`); sem conexão, `code: 'NETWORK_ERROR'`;
-- um 401 numa rota com login encerra a sessão e o login avisa "Sua sessão expirou. Entre novamente." (o banco simulado faz o mesmo).
+- um 401 numa rota com login encerra a sessão e o login avisa "Sua sessão expirou. Entre novamente." (o banco simulado faz o mesmo);
+- `signal` cancela a chamada (`code: 'ABORTED'`), usado pela busca de transações.
 
-Cada serviço escolhe a implementação com `selectService(simulado, api)`: os métodos que ainda não foram integrados continuam no simulado, que responde 503 com a API ligada. Os simulados continuam disponíveis para desenvolvimento e testes.
+Cada serviço escolhe a implementação com `selectService(simulado, api)`: os métodos que ainda não foram integrados continuam no simulado, que responde 503 (`code: 'NOT_INTEGRATED'`) com a API ligada. Até o fim da M7, o estado global (`DataProvider`) carrega essas áreas vazias, para as já integradas funcionarem. Os simulados continuam disponíveis para desenvolvimento e testes.
 
-| Área             | Rotas da API                                              | Issue |
-| ---------------- | --------------------------------------------------------- | ----- |
-| Login e cadastro | `POST /auth/login`, `POST /auth/register`, `GET /auth/me` | INT02 |
+| Área                    | Rotas da API                                                      | Issue |
+| ----------------------- | ----------------------------------------------------------------- | ----- |
+| Login e cadastro        | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`         | INT02 |
+| Transações e categorias | `/transactions` (listagem, criar, editar, excluir), `/categories` | INT03 |
 
 Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. Recuperar senha e editar o perfil ainda não têm rota no backend.
+
+Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. Enquanto Dashboard, Orçamento e Relatórios ainda calculam no navegador (INT04 a INT07), o estado global busca todas as transações em páginas de 100.
 
 Para testar com a API na sua máquina, crie um `.env.development.local` (não vai para o Git) com `VITE_USE_MOCK=false`, suba o backend e reinicie o `npm run dev`.
