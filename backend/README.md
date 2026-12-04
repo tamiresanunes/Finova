@@ -132,6 +132,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `PUT /api/transactions/:id`    | Sim   | Edita (mesmos campos) → `200`                                                                                                                    |
 | `DELETE /api/transactions/:id` | Sim   | Exclui → `204`                                                                                                                                   |
 | `GET /api/dashboard/*`         | Sim   | Resumo, evolução, gastos por categoria e últimas transações (veja abaixo)                                                                        |
+| `/api/goals`                   | Sim   | Metas com progresso e status (veja abaixo)                                                                                                       |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -186,6 +187,27 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 | `GET /api/dashboard/evolution?from=&to=`         | `[{ month, income, expense, balance }]`, um item por mês, com zeros nos meses sem transações e o saldo acumulado contando tudo o que veio antes (RN03.1, RN03.2). Padrão: os últimos 6 meses; até 24 |
 | `GET /api/dashboard/expenses-by-category?month=` | `[{ categoryId, name, color, total, percent }]`, do maior para o menor: só despesas, sem "Metas/Reserva" (RN04.1 a RN04.3); `percent` sobre o total dessas despesas                                  |
 | `GET /api/dashboard/recent?limit=`               | As transações mais recentes, de qualquer mês, no formato da listagem (RN05.1, RN05.2). Padrão 5, máximo 20                                                                                           |
+
+**Metas:**
+
+| Rota                     | Resultado                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `GET /api/goals?status=` | `active` (as não concluídas, que o Dashboard pede), `completed` ou `all` (padrão), ordenadas pelo prazo |
+| `POST /api/goals`        | Cria (`name`, `targetAmount`, `deadline`, `initialAmount` opcional) → `201`                             |
+| `GET /api/goals/:id`     | Uma meta → `200`                                                                                        |
+| `PUT /api/goals/:id`     | Edita nome, valor alvo e prazo → `200`                                                                  |
+| `DELETE /api/goals/:id`  | Exclui → `204`                                                                                          |
+
+- Cada meta vem com os valores calculados na hora (`src/rules/goals.js`, as mesmas regras do frontend):
+  - `accumulated`: soma dos aportes, com os resgates negativos (RN28.1);
+  - `progressPercent`: acumulado ÷ alvo, de 0 a 100 (RN06.1, RN15.1);
+  - `remaining`: quanto falta para o alvo;
+  - `expectedProgressPercent`: o progresso esperado para hoje (tempo decorrido ÷ tempo total);
+  - `status`: `CONCLUIDA` (chegou ao alvo), `ATRASADA` (o prazo passou, ou o progresso está mais de 10 p.p. abaixo do esperado) ou `EM_DIA` (RN16.1, RN16.2).
+- Nome, valor alvo (> 0) e prazo são obrigatórios (RN14.1, RN14.2). Ao criar, o prazo não pode estar no passado (no fuso do Brasil); ao editar, pode.
+- `initialAmount` (de 0 ao valor alvo) vira um aporte manual de hoje, na mesma operação, sem criar transação.
+- Excluir a meta apaga os aportes, mas as transações deles continuam no extrato (decisão 7).
+- Meta de outro usuário → `404`.
 
 ## Proteção e isolamento dos dados
 
