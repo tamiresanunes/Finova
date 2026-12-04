@@ -58,6 +58,33 @@ export function validateGoal(body = {}, { isNew }) {
   return { ...goal, initialAmount }
 }
 
+export const CONTRIBUTION_KINDS = ['APORTE', 'RESGATE']
+export const CONTRIBUTION_SOURCES = ['MANUAL', 'TRANSACAO']
+
+/**
+ * RF28: aporte ou resgate, com valor > 0, data e origem (manual ou do saldo).
+ * Se o resgate cabe no acumulado é conferido no serviço.
+ * @returns {{ kind: string, amount: number, date: string, source: string }}
+ */
+export function validateContribution(body = {}) {
+  const details = []
+  const amount = toMoney(body.amount)
+  if (!CONTRIBUTION_KINDS.includes(body.kind)) {
+    details.push({ field: 'kind', message: 'Escolha aporte ou resgate.' })
+  }
+  if (typeof body.amount === 'boolean' || !(amount > 0)) {
+    details.push({ field: 'amount', message: 'Informe um valor maior que zero.' })
+  } else if (amount > MAX_AMOUNT) {
+    details.push({ field: 'amount', message: 'Valor alto demais.' })
+  }
+  if (!isValidDate(body.date)) details.push({ field: 'date', message: 'Informe a data.' })
+  if (!CONTRIBUTION_SOURCES.includes(body.source)) {
+    details.push({ field: 'source', message: 'Escolha a origem.' })
+  }
+  if (details.length > 0) fail(details)
+  return { kind: body.kind, amount, date: body.date, source: body.source }
+}
+
 /** `?status=active|completed|all` (padrão: all). Ativas = as que não estão concluídas (RN06.2). */
 export function validateGoalFilter(query = {}) {
   const status = query.status === undefined || query.status === '' ? 'all' : query.status
