@@ -200,7 +200,7 @@ A API e o frontend são dois projetos na Vercel ligados a este repositório: a `
 - **Aportes em metas:** o aporte "do saldo" lança uma despesa na categoria "Metas/Reserva"; o resgate lança uma receita. Essa categoria não entra nos gráficos de gastos, no orçamento nem nos relatórios, porque é dinheiro guardado, e não gasto.
 - **Meta atrasada:** o prazo passou sem concluir, ou o progresso está mais de 10 pontos percentuais abaixo do esperado para a data.
 - **Orçamento:** Dentro do limite (< 80%), Próximo do limite (80% a 100%) e Estourado (> 100%).
-- **Conta recorrente:** ao ser paga, a conta do mês seguinte é criada automaticamente.
+- **Conta recorrente:** ao ser paga, a conta do mês seguinte é criada automaticamente, só uma vez, mesmo que a conta seja paga de novo.
 - **Alerta dispensado** não volta no mesmo mês.
 - **Insights** só aparecem quando há dados suficientes. Uma variação só vira insight se for de pelo menos 15% e R$ 50. São no máximo 5, os de maior impacto em reais primeiro.
 

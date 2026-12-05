@@ -152,14 +152,21 @@ const mockBillService = {
 
       let nextBill = null
       if (bill.recurring) {
-        nextBill = {
-          ...bill,
-          id: newId(),
-          dueDate: addMonths(bill.dueDate, 1),
-          paidAt: null,
-          transactionId: null,
+        const dueDate = addMonths(bill.dueDate, 1)
+        // Paga de novo depois de voltar para Pendente: reaproveita a do mês seguinte que já existe
+        nextBill =
+          data.bills.find(
+            (other) =>
+              other.recurring &&
+              other.dueDate === dueDate &&
+              other.type === bill.type &&
+              other.categoryId === bill.categoryId &&
+              other.description === bill.description,
+          ) ?? null
+        if (!nextBill) {
+          nextBill = { ...bill, id: newId(), dueDate, paidAt: null, transactionId: null }
+          data.bills.push(nextBill)
         }
-        data.bills.push(nextBill)
       }
       return { bill: toBill(bill), transaction, nextBill: nextBill && toBill(nextBill) }
     })
