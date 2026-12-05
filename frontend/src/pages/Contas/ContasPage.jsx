@@ -11,9 +11,8 @@ import StatCard from '../../components/StatCard/StatCard.jsx'
 import { useToast } from '../../components/Toast/useToast.js'
 import { billService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
-import { today } from '../../utils/date.js'
-import { BILL_STATUS, calcBillStatus } from '../../utils/finance/index.js'
-import { sumMoney } from '../../utils/finance/money.js'
+import { useLoad } from '../../store/useLoad.js'
+import { BILL_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import BillCard from './BillCard.jsx'
 import BillForm from './BillForm.jsx'
@@ -24,6 +23,8 @@ const TABS = [
   { value: 'pagar', type: 'PAGAR', label: 'A pagar' },
   { value: 'receber', type: 'RECEBER', label: 'A receber' },
 ]
+
+const loadSummary = () => billService.summary()
 
 const STATUS_FILTERS = [
   { value: 'todas', label: 'Todas' },
@@ -37,7 +38,9 @@ const STATUS_FILTERS = [
  * A aba e o filtro ficam na URL (?tipo=receber&status=vencidas).
  */
 export default function ContasPage() {
-  const { status, bills, categories, mutate } = useData()
+  const { status, bills, categories, changes, mutate } = useData()
+  // Totais calculados pela API, buscados de novo a cada alteração (ex.: pagar uma conta)
+  const summary = useLoad(loadSummary, changes)
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   // undefined = fechado; null = nova conta; objeto = edição
@@ -46,7 +49,6 @@ export default function ContasPage() {
   const [removing, setRemoving] = useState(false)
   const [paying, setPaying] = useState(null)
   const categoryById = new Map(categories.map((c) => [c.id, c]))
-  const currentDay = today()
 
   const tab = TABS.find((t) => t.value === searchParams.get('tipo')) ?? TABS[0]
   const statusFilter =
@@ -59,17 +61,13 @@ export default function ContasPage() {
     setSearchParams(next, { replace: true })
   }
 
-  // RN26.2 e RN27.2: status calculado e ordem pelo vencimento, as mais próximas primeiro
-  const withStatus = bills
-    .map((bill) => ({ bill, status: calcBillStatus(bill, currentDay) }))
-    .sort((a, b) => a.bill.dueDate.localeCompare(b.bill.dueDate))
-  const visible = withStatus.filter(
-    (item) =>
-      item.bill.type === tab.type && (!statusFilter.status || item.status === statusFilter.status),
+  // RN26.2 e RN27.2: o status vem com cada conta, e a lista já vem pelo vencimento
+  const visible = bills.filter(
+    (bill) =>
+      bill.type === tab.type && (!statusFilter.status || bill.status === statusFilter.status),
   )
-  const totalOf = (predicate) =>
-    sumMoney(withStatus.filter(predicate).map((item) => item.bill.amount))
-  const unpaid = (type) => (item) => item.bill.type === type && item.status !== BILL_STATUS.PAID
+  // Enquanto o resumo carrega (ou se falhar), o card mostra um traço
+  const total = (key) => (summary.data ? formatCurrency(summary.data[key]) : '—')
 
   async function confirmDelete() {
     setRemoving(true)
@@ -113,15 +111,13 @@ export default function ContasPage() {
       <>
         <div className="bills-stats">
           <StatCard label="A pagar pendente" icon="trendingDown" tone="danger">
-            <p className="text-value">{formatCurrency(totalOf(unpaid('PAGAR')))}</p>
+            <p className="text-value">{total('toPayPending')}</p>
           </StatCard>
           <StatCard label="A receber pendente" icon="trendingUp" tone="success">
-            <p className="text-value">{formatCurrency(totalOf(unpaid('RECEBER')))}</p>
+            <p className="text-value">{total('toReceivePending')}</p>
           </StatCard>
           <StatCard label="Total vencido" icon="alertCircle" tone="warning">
-            <p className="text-value text-expense">
-              {formatCurrency(totalOf((item) => item.status === BILL_STATUS.OVERDUE))}
-            </p>
+            <p className="text-value text-expense">{total('overdue')}</p>
           </StatCard>
         </div>
 
@@ -161,16 +157,14 @@ export default function ContasPage() {
           />
         ) : (
           <div className="bills-grid">
-            {visible.map((item) => (
+            {visible.map((bill) => (
               <BillCard
-                key={item.bill.id}
-                bill={item.bill}
-                status={item.status}
-                category={categoryById.get(item.bill.categoryId)}
-                today={currentDay}
-                onPay={() => setPaying(item.bill)}
-                onEdit={() => setEditing(item.bill)}
-                onDelete={() => setDeleting(item.bill)}
+                key={bill.id}
+                bill={bill}
+                category={categoryById.get(bill.categoryId)}
+                onPay={() => setPaying(bill)}
+                onEdit={() => setEditing(bill)}
+                onDelete={() => setDeleting(bill)}
               />
             ))}
           </div>
