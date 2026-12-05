@@ -42,15 +42,22 @@ function Variation({ indicator, change }) {
 
   const up = amount > 0
   const good = up === indicator.upIsGood
+  const sign = up ? '+' : '−'
   const text = indicator.money
-    ? `${up ? '+' : '−'}${formatCurrency(Math.abs(amount))}${change.percent === null ? '' : ` (${up ? '+' : '−'}${formatPercent(Math.abs(change.percent), 1)})`}`
-    : `${up ? '+' : '−'}${Math.abs(amount).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.`
+    ? `${sign}${formatCurrency(Math.abs(amount))}`
+    : `${sign}${Math.abs(amount).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.`
+  // O percentual é uma parte à parte: em telas estreitas vai para a linha de baixo (#122)
+  const percent =
+    indicator.money && change.percent !== null
+      ? `(${sign}${formatPercent(Math.abs(change.percent), 1)})`
+      : null
 
   return (
     <span className={`variation ${good ? 'text-income' : 'text-expense'}`}>
       <Icon name={up ? 'trendingUp' : 'trendingDown'} size={14} />
       <span className="sr-only">{up ? 'Subiu' : 'Caiu'} </span>
-      {text}
+      <span className="variation__part">{text}</span>
+      {percent && <span className="variation__part">{percent}</span>}
     </span>
   )
 }
@@ -211,13 +218,15 @@ export default function MonthComparisonView() {
                           className="table__td table__cell--right"
                           data-label={formatMonth(row.month)}
                         >
-                          <span className="comparison-table__value">
-                            {formatValue(indicator, row[indicator.key])}
+                          <span className="comparison-table__cell">
+                            <span className="comparison-table__value">
+                              {formatValue(indicator, row[indicator.key])}
+                            </span>
+                            <Variation
+                              indicator={indicator}
+                              change={row.variation?.[indicator.key]}
+                            />
                           </span>
-                          <Variation
-                            indicator={indicator}
-                            change={row.variation?.[indicator.key]}
-                          />
                         </td>
                       ))}
                     </tr>
