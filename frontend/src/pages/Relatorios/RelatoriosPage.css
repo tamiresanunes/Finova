@@ -117,19 +117,32 @@
   text-align: left;
 }
 
+/* Valor e variação um embaixo do outro; no celular, à direita do mês, sem passar do card (#122) */
+.comparison-table__cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
 .comparison-table__value {
-  display: block;
   font-weight: var(--font-weight-semibold);
 }
 
+/* Quebra entre o valor e o percentual quando não cabe numa linha, nunca dentro deles */
 .variation {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  justify-content: flex-end;
+  column-gap: 4px;
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
   color: var(--color-text-secondary);
+}
+
+.variation__part {
+  white-space: nowrap;
 }
 
 .top-categories {
