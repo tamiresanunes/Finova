@@ -31,6 +31,7 @@ export function authedClient(token) {
     get: (url) => auth(request(app).get(url)),
     post: (url, body) => auth(request(app).post(url)).send(body),
     put: (url, body) => auth(request(app).put(url)).send(body),
+    patch: (url, body) => auth(request(app).patch(url)).send(body),
     delete: (url) => auth(request(app).delete(url)),
   }
 }
