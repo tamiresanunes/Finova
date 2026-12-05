@@ -1,6 +1,7 @@
 import cors from 'cors'
 import express from 'express'
 import { env } from './lib/env.js'
+import { originMatcher } from './lib/origins.js'
 import { errorHandler } from './middlewares/errorHandler.js'
 import { notFound } from './middlewares/notFound.js'
 import { routes } from './routes/index.js'
@@ -13,8 +14,9 @@ export function createApp() {
   const app = express()
 
   app.disable('x-powered-by')
-  // Só o frontend do Finova pode chamar a API pelo navegador
-  app.use(cors({ origin: env.frontendUrl }))
+  // Só o frontend do Finova (e as prévias dele, se configuradas) pode chamar a API pelo navegador
+  const isAllowed = originMatcher(env.frontendUrl)
+  app.use(cors({ origin: (origin, callback) => callback(null, isAllowed(origin)) }))
   app.use(express.json())
 
   app.use('/api', routes)

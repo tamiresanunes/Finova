@@ -34,6 +34,12 @@ A aplicação abre em http://localhost:5173.
 | `VITE_USE_MOCK` | `true` usa os dados simulados; `false` usa a API real |
 | `VITE_API_URL`  | Endereço da API do backend                            |
 
+## Publicação na Vercel
+
+O projeto do frontend na Vercel usa a pasta raiz `frontend` (Vite, build `npm run build`, saída `dist`). O `vercel.json` manda toda rota para o `index.html`, para que links como `/transacoes` funcionem ao abrir ou recarregar a página.
+
+Variáveis de ambiente: `VITE_USE_MOCK=false` e `VITE_API_URL` com o endereço da API publicada (terminado em `/api`). Elas entram no build, então mudar uma delas pede um novo deploy. A API e as variáveis dela estão no [README do backend](../backend/README.md#publicação-na-vercel).
+
 ## Estrutura de pastas
 
 ```
