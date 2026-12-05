@@ -70,9 +70,13 @@ describe('comparação entre meses', () => {
       money(`R$ ${previous.income.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`),
     )
     const incomeVariation = incomeCells[1].querySelector('.variation')
-    const up = current.variation.income.absolute > 0
-    expect(incomeVariation).toHaveTextContent(up ? 'Subiu' : 'Caiu')
-    expect(incomeVariation).toHaveClass(up ? 'text-income' : 'text-expense')
+    const incomeChange = current.variation.income.absolute
+    // Os dados de exemplo dependem do dia: as receitas dos dois meses podem empatar
+    if (incomeChange === 0) expect(incomeVariation).toHaveTextContent('sem variação')
+    else {
+      expect(incomeVariation).toHaveTextContent(incomeChange > 0 ? 'Subiu' : 'Caiu')
+      expect(incomeVariation).toHaveClass(incomeChange > 0 ? 'text-income' : 'text-expense')
+    }
 
     const expenseVariation = within(rows[2]).getAllByRole('cell')[1].querySelector('.variation')
     const expenseUp = current.variation.expense.absolute > 0
