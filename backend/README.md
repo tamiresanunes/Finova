@@ -85,7 +85,7 @@ A API e o frontend são dois projetos na Vercel ligados ao mesmo repositório, u
 | `JWT_EXPIRES_IN`        | `1d`                                | `1d`                                              |
 | `FRONTEND_URL`          | Endereço de produção do frontend    | `https://<projeto-frontend>-*-<conta>.vercel.app` |
 
-As prévias usam outra branch do Neon para que as migrações de um PR não mexam no banco de produção. Depois do primeiro deploy, as categorias padrão entram uma vez com `npm run db:seed` apontando para o banco de produção (sem `--demo`, que cria o usuário de demonstração).
+As prévias usam outra branch do Neon (`preview`) para que as migrações de um PR não mexam no banco de produção. A proteção "Vercel Authentication" fica desligada no projeto da API, para que as prévias do frontend consigam chamá-la pelo navegador; os dados continuam protegidos pelo login da própria API. Depois do primeiro deploy, as categorias padrão entram uma vez com `npm run db:seed` apontando para o banco de produção (sem `--demo`, que cria o usuário de demonstração).
 
 Para conferir: `GET <api>/api/health` responde `{ "status": "ok" }`, e o frontend publicado consegue cadastrar, entrar e criar uma transação.
 
