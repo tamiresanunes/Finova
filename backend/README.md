@@ -57,15 +57,37 @@ O modelo fica em `prisma/schema.prisma`. Ao mudar o modelo, rode `npm run db:mig
 
 Ficam no `.env.local` (gerado pelo CLI do Neon) ou no `.env`. Nenhum dos dois vai para o repositório; o modelo é o `.env.example`.
 
-| Variável                | Para que serve                                      |
-| ----------------------- | --------------------------------------------------- |
-| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API               |
-| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações                 |
-| `JWT_SECRET`            | Segredo que assina os tokens de login               |
-| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                     |
-| `FRONTEND_URL`          | Único endereço que pode chamar a API pelo navegador |
-| `PORT`                  | Porta da API (padrão `3333`)                        |
-| `TEST_DATABASE_URL`     | Banco dos testes de integração (no `.env.test`)     |
+| Variável                | Para que serve                                  |
+| ----------------------- | ----------------------------------------------- |
+| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API           |
+| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações             |
+| `JWT_SECRET`            | Segredo que assina os tokens de login           |
+| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                 |
+| `FRONTEND_URL`          | Endereços que podem chamar a API pelo navegador |
+| `PORT`                  | Porta da API (padrão `3333`)                    |
+| `TEST_DATABASE_URL`     | Banco dos testes de integração (no `.env.test`) |
+
+O `FRONTEND_URL` aceita vários endereços separados por vírgula, e um `*` vale um trecho do endereço sem pontos (para as prévias da Vercel). Qualquer outra origem fica sem o cabeçalho de CORS.
+
+## Publicação na Vercel
+
+A API e o frontend são dois projetos na Vercel ligados ao mesmo repositório, um com a pasta raiz `backend` e o outro com `frontend`.
+
+- `api/index.js` é a função serverless: exporta o app do Express, e o `vercel.json` manda todas as rotas para ela. Só a pasta `public` (com um `robots.txt`) é servida como arquivo estático.
+- No build, o `npm install` roda o `prisma generate` e o `npm run vercel-build` aplica as migrações pendentes (`prisma migrate deploy`).
+- Os segredos ficam só nas variáveis de ambiente da Vercel, nunca no repositório.
+
+| Variável                | Production                          | Preview                                           |
+| ----------------------- | ----------------------------------- | ------------------------------------------------- |
+| `DATABASE_URL`          | Banco principal do Neon, com pooler | Branch do Neon só para as prévias, com pooler     |
+| `DATABASE_URL_UNPOOLED` | Mesmo banco, conexão direta         | Mesma branch, conexão direta                      |
+| `JWT_SECRET`            | Texto longo e aleatório             | Outro texto longo e aleatório                     |
+| `JWT_EXPIRES_IN`        | `1d`                                | `1d`                                              |
+| `FRONTEND_URL`          | Endereço de produção do frontend    | `https://<projeto-frontend>-*-<conta>.vercel.app` |
+
+As prévias usam outra branch do Neon para que as migrações de um PR não mexam no banco de produção. Depois do primeiro deploy, as categorias padrão entram uma vez com `npm run db:seed` apontando para o banco de produção (sem `--demo`, que cria o usuário de demonstração).
+
+Para conferir: `GET <api>/api/health` responde `{ "status": "ok" }`, e o frontend publicado consegue cadastrar, entrar e criar uma transação.
 
 ## Organização
 
