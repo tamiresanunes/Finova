@@ -107,6 +107,7 @@ As regras completas, com os requisitos (RF) e as regras de negócio (RN) de cada
 - **Pull requests:** cada issue vai para a `develop` por PR; a `develop` vai para a `main` ao fim de cada etapa.
 - **CI:** o GitHub Actions roda lint, testes e build do frontend e lint e testes do backend (com um PostgreSQL de teste) a cada push e pull request para a `main` e a `develop`.
 - **Acompanhamento:** issues e milestones no GitHub, com o quadro "Finova Project".
+- **Teste manual:** antes da entrega, todos os requisitos são testados no ambiente publicado seguindo o [roteiro de teste](docs/qa/roteiro.md); cada falha vira uma issue com a label `bug`.
 
 | Milestone | Conteúdo                                                                                | Situação     |
 | --------- | --------------------------------------------------------------------------------------- | ------------ |
