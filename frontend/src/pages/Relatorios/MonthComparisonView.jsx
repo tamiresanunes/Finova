@@ -89,8 +89,7 @@ export default function MonthComparisonView() {
   const selected = monthsKey.split(',')
 
   const loaded = useComparison(monthsKey, changes)
-  const sameMonths = loaded.data?.map((row) => row.month).join(',') === monthsKey
-  const rows = sameMonths ? loaded.data : null
+  const rows = loaded.data ?? null
 
   const setMonths = (list) =>
     setSearchParams({ aba: 'comparar', meses: [...list].sort().join(',') }, { replace: true })
