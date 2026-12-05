@@ -328,11 +328,18 @@ describe('budgetService', () => {
       { categoryId: 'cat-lazer', limit: 200 },
       { categoryId: 'cat-moradia', limit: 1500 },
     ])
-    expect(saved).toHaveLength(2)
+    // Mesmo formato da API: cada limite com a categoria, o gasto, % e status
+    expect(saved.items.map((item) => item.category.id)).toEqual(['cat-lazer', 'cat-moradia'])
+    expect(saved.totals).toMatchObject({ limit: 1700, spent: 0, remaining: 1700 })
 
     await budgetService.save('2030-01', [{ categoryId: 'cat-lazer', limit: 250 }])
-    expect(await budgetService.list('2030-01')).toEqual([
-      expect.objectContaining({ categoryId: 'cat-lazer', limit: 250 }),
+    expect((await budgetService.get('2030-01')).items).toEqual([
+      expect.objectContaining({
+        category: expect.objectContaining({ id: 'cat-lazer' }),
+        limit: 250,
+        spent: 0,
+        status: 'DENTRO',
+      }),
     ])
   })
 
@@ -358,8 +365,13 @@ describe('budgetService', () => {
 
   it('copia do mês anterior, ou responde 404 se ele não tem orçamento', async () => {
     await budgetService.save('2030-01', [{ categoryId: 'cat-lazer', limit: 200 }])
-    expect(await budgetService.copyPrevious('2030-02')).toEqual([
-      expect.objectContaining({ categoryId: 'cat-lazer', limit: 200, month: '2030-02' }),
+    const copied = await budgetService.copyPrevious('2030-02')
+    expect(copied.month).toBe('2030-02')
+    expect(copied.items).toEqual([
+      expect.objectContaining({
+        category: expect.objectContaining({ id: 'cat-lazer' }),
+        limit: 200,
+      }),
     ])
     await expect(budgetService.copyPrevious('2031-06')).rejects.toMatchObject({ status: 404 })
   })
@@ -398,8 +410,14 @@ describe('billService', () => {
       categoryId: 'cat-saude',
     })
     const paid = (await billService.list()).find((b) => b.id === created.id)
-    expect(paid).toMatchObject({ paidAt: '2026-01-30', transactionId: transaction.id })
+    expect(paid).toMatchObject({
+      paidAt: '2026-01-30',
+      transactionId: transaction.id,
+      status: 'PAGA',
+    })
     expect(nextBill).toMatchObject({ dueDate: '2026-02-28', paidAt: null, recurring: true })
+    // Mesmo formato da API: status e dias até o vencimento calculados
+    expect(nextBill.daysUntilDue).toEqual(expect.any(Number))
 
     await expect(
       billService.pay(created.id, { paidAt: '2026-01-30', amount: 125 }),
@@ -424,6 +442,28 @@ describe('billService', () => {
 
     await billService.remove(created.id)
     await expect(transactionService.get(transaction.id)).resolves.toBeTruthy()
+  })
+
+  it('resumo: a pagar e a receber não pagas e o total vencido', async () => {
+    const before = await billService.summary()
+    const overdue = await billService.create({ ...bill, dueDate: '2020-01-10', recurring: false })
+    await billService.create({
+      ...bill,
+      type: 'RECEBER',
+      categoryId: 'cat-freelance',
+      dueDate: '2099-01-10',
+    })
+    expect(await billService.summary()).toEqual({
+      toPayPending: expect.closeTo(before.toPayPending + 120),
+      toReceivePending: expect.closeTo(before.toReceivePending + 120),
+      overdue: expect.closeTo(before.overdue + 120),
+    })
+
+    await billService.pay(overdue.id, { paidAt: '2020-01-10', amount: 120 })
+    expect(await billService.summary()).toMatchObject({
+      toPayPending: before.toPayPending,
+      overdue: before.overdue,
+    })
   })
 })
 
