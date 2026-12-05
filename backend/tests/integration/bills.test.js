@@ -178,6 +178,17 @@ describe('contas a pagar e a receber (BE14) no banco real', () => {
     expect((await pay(id)).status).toBe(201) // pode ser paga de novo
   })
 
+  it('pagar de novo uma recorrente que voltou para Pendente reaproveita a do mês seguinte (#120)', async () => {
+    const { id } = await create({ recurring: true, dueDate: '2027-01-10' })
+    const first = (await pay(id)).body
+    await owner.api.delete(`/api/transactions/${first.transaction.id}`)
+
+    const again = await pay(id)
+    expect(again.status).toBe(201)
+    expect(again.body.nextBill).toMatchObject({ id: first.nextBill.id, dueDate: '2027-02-10' })
+    expect(await prisma.bill.count({ where: { userId: owner.user.id } })).toBe(2)
+  })
+
   it('excluir uma conta paga mantém a transação', async () => {
     const { id } = await create()
     const { body } = await pay(id)

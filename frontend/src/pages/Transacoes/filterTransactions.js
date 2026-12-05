@@ -1,5 +1,3 @@
-import { normalizeText } from '../../utils/format.js'
-
 // Filtros, busca e ordenação da tela de Transações (RF11 a RF13).
 // Ficam na URL para continuar ao recarregar e poder ser compartilhados.
 
@@ -62,36 +60,24 @@ export const hasActiveFilters = (f) =>
 export const isAmountRangeValid = ({ min, max }) => min === null || max === null || min <= max
 
 /**
- * Aplica período, categorias, tipo, faixa de valores e busca, e ordena (RN11 a RN13).
- * @param {object[]} transactions
+ * Filtros da tela → parâmetros da listagem (`GET /transactions`): o servidor filtra, busca,
+ * ordena e pagina (RN11 a RN13). A faixa de valores inválida fica de fora (RN11.3).
  * @param {ReturnType<typeof readFilters>} filters
- * @param {Map<string, { name: string }>} categoryById
+ * @param {number} pageSize
  */
-export function applyFilters(transactions, filters, categoryById) {
-  const search = normalizeText(filters.q.trim())
-  const categories = new Set(filters.categoryIds)
+export function filtersToQuery(filters, pageSize) {
   const useAmount = isAmountRangeValid(filters)
-
-  const filtered = transactions.filter(
-    (t) =>
-      (!filters.from || t.date >= filters.from) &&
-      (!filters.to || t.date <= filters.to) &&
-      (categories.size === 0 || categories.has(t.categoryId)) &&
-      (!filters.type || t.type === filters.type) &&
-      (!useAmount || filters.min === null || t.amount >= filters.min) &&
-      (!useAmount || filters.max === null || t.amount <= filters.max) &&
-      (!search || normalizeText(t.description).includes(search)),
-  )
-
-  const nameOf = (t) => categoryById.get(t.categoryId)?.name ?? ''
-  const compareBy = {
-    date: (a, b) => a.date.localeCompare(b.date),
-    amount: (a, b) => a.amount - b.amount,
-    category: (a, b) => nameOf(a).localeCompare(nameOf(b), 'pt-BR'),
+  return {
+    q: filters.q.trim() || undefined,
+    from: filters.from || undefined,
+    to: filters.to || undefined,
+    type: filters.type || undefined,
+    categoryIds: filters.categoryIds,
+    minAmount: useAmount ? (filters.min ?? undefined) : undefined,
+    maxAmount: useAmount ? (filters.max ?? undefined) : undefined,
+    sortBy: filters.sort.key,
+    order: filters.sort.direction,
+    page: filters.page,
+    pageSize,
   }
-  const factor = filters.sort.direction === 'asc' ? 1 : -1
-  // Empate: a mais recente primeiro, e no mesmo dia a cadastrada por último
-  const tieBreak = (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
-
-  return filtered.sort((a, b) => factor * compareBy[filters.sort.key](a, b) || tieBreak(a, b))
 }

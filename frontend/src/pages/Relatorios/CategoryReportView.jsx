@@ -1,17 +1,20 @@
-import { lazy, Suspense, useDeferredValue } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue } from 'react'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button.jsx'
 import Card from '../../components/Card/Card.jsx'
 import DateInput from '../../components/DateInput/DateInput.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Select from '../../components/Select/Select.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import StatCard from '../../components/StatCard/StatCard.jsx'
 import Table from '../../components/Table/Table.jsx'
+import { useToast } from '../../components/Toast/useToast.js'
+import { reportService, transactionService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
+import { useLoad } from '../../store/useLoad.js'
 import { useTransactionForm } from '../../transactions/useTransactionForm.js'
-import { today } from '../../utils/date.js'
-import { calcCategoryReport } from '../../utils/finance/index.js'
+import { addMonths, today } from '../../utils/date.js'
 import { formatCurrency, formatDate, formatPercent } from '../../utils/format.js'
 import { PERIODS, periodOf } from '../../utils/period.js'
 import ExportMenu from './ExportMenu.jsx'
@@ -27,6 +30,7 @@ import {
 const CategoryBarChart = lazy(() => import('./CategoryBarChart.jsx'))
 
 const DEFAULT_PERIOD = 'ultimos-6-meses'
+const MAX_MONTHS = 24 // a API aceita períodos de até 24 meses
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const PERIOD_OPTIONS = [
@@ -64,7 +68,8 @@ function CategoryTable({ caption, rows }) {
 
 /** RF17 e RF19: receitas e despesas por categoria no período escolhido (fica na URL). */
 export default function CategoryReportView() {
-  const { status, transactions, categories } = useData()
+  const { categories, changes } = useData()
+  const toast = useToast()
   const { openTransactionForm } = useTransactionForm()
   const [searchParams, setSearchParams] = useSearchParams()
   const showChart = useDeferredValue(true, false)
@@ -76,7 +81,11 @@ export default function CategoryReportView() {
   const from = ISO_DATE.test(paramFrom ?? '') ? paramFrom : defaultRange.from
   const to = ISO_DATE.test(paramTo ?? '') ? paramTo : defaultRange.to
   const period = periodOf(from, to, currentDay)
-  const rangeError = from > to ? 'A data final precisa ser igual ou depois da inicial.' : undefined
+  let rangeError
+  if (from > to) rangeError = 'A data final precisa ser igual ou depois da inicial.'
+  else if (to >= addMonths(from, MAX_MONTHS)) {
+    rangeError = `Escolha um período de até ${MAX_MONTHS} meses.`
+  }
 
   // `personalizado=1` mantém os campos de data abertos mesmo se as datas baterem com um atalho
   const setRange = (range, custom = false) =>
@@ -92,12 +101,27 @@ export default function CategoryReportView() {
   }
 
   const showCustom = period === 'personalizado' || searchParams.has('personalizado')
-  const report = rangeError ? null : calcCategoryReport(transactions, categories, from, to)
+  // As somas vêm da API; busca de novo ao trocar o período ou a cada alteração
+  const load = useCallback(
+    () => (rangeError ? Promise.resolve(null) : reportService.categories({ from, to })),
+    [from, to, rangeError],
+  )
+  const loaded = useLoad(load, changes)
+  // Enquanto busca de novo, continua mostrando o mesmo período; outro período fica vazio (useLoad)
+  const report = loaded.data ?? null
   const hasData = report && (report.expenses.length > 0 || report.incomes.length > 0)
 
-  // RN20.2: exporta o mesmo período e os mesmos dados da tela
+  // RN20.2: exporta o período e os totais da tela, com a lista de todas as transações dele
   async function exportReport(format) {
-    const rows = reportTransactions(transactions, categories, from, to)
+    let period
+    try {
+      // pageSize 0: todas as páginas, não só a primeira
+      period = await transactionService.list({ from, to, pageSize: 0 })
+    } catch {
+      toast.error('Não foi possível exportar o relatório. Tente novamente.')
+      return
+    }
+    const rows = reportTransactions(period.items, categories, from, to)
     if (format === 'csv') {
       downloadFile(
         buildCategoryCsv(rows),
@@ -111,10 +135,12 @@ export default function CategoryReportView() {
   }
 
   let content
-  if (status === 'loading') {
-    content = <Skeleton variant="rect" height={320} />
-  } else if (rangeError) {
+  if (rangeError) {
     content = null
+  } else if (loaded.status === 'error') {
+    content = <LoadError title="Não foi possível carregar o relatório" onRetry={loaded.retry} />
+  } else if (!report) {
+    content = <Skeleton variant="rect" height={320} />
   } else if (!hasData) {
     content = (
       <EmptyState

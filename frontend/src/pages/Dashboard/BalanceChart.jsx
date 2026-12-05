@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import {
   Area,
   AreaChart,
@@ -12,9 +12,11 @@ import Card from '../../components/Card/Card.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Input from '../../components/Input/Input.jsx'
 import Select from '../../components/Select/Select.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
+import { dashboardService } from '../../services/index.js'
+import { useLoad } from '../../store/useLoad.js'
 import { addMonths, formatMonth } from '../../utils/date.js'
-import { calcBalanceEvolution } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import { compactNumber, formatShortMonth } from './chartFormat.js'
 
@@ -26,6 +28,7 @@ const PERIOD_OPTIONS = [
 ]
 
 const CHART_HEIGHT = 260
+const MAX_MONTHS = 24
 const shiftMonth = (month, delta) => addMonths(`${month}-01`, delta).slice(0, 7)
 
 function ChartTooltip({ active, payload }) {
@@ -53,10 +56,11 @@ function ChartTooltip({ active, payload }) {
 }
 
 /**
- * RF03: saldo acumulado ao fim de cada mês, terminando no mês escolhido no Dashboard.
- * @param {{ transactions: object[], month: string, loading: boolean }} props
+ * RF03: saldo acumulado ao fim de cada mês, terminando no mês escolhido no Dashboard
+ * (GET /dashboard/evolution, que aceita até 24 meses).
+ * @param {{ month: string, changes: number }} props
  */
-export default function BalanceChart({ transactions, month, loading }) {
+export default function BalanceChart({ month, changes }) {
   const gradientId = useId()
   const [period, setPeriod] = useState('6')
   const [custom, setCustom] = useState(() => ({ from: shiftMonth(month, -5), to: month }))
@@ -65,16 +69,28 @@ export default function BalanceChart({ transactions, month, loading }) {
     period === 'personalizado'
       ? custom
       : { from: shiftMonth(month, -(Number(period) - 1)), to: month }
-  const rangeError =
-    period === 'personalizado' && range.from > range.to
-      ? 'O mês final precisa ser depois do inicial.'
-      : undefined
+  let rangeError
+  if (period === 'personalizado' && range.from > range.to) {
+    rangeError = 'O mês final precisa ser depois do inicial.'
+  } else if (period === 'personalizado' && shiftMonth(range.from, MAX_MONTHS - 1) < range.to) {
+    rangeError = `Escolha um período de até ${MAX_MONTHS} meses.`
+  }
 
-  const data = rangeError ? [] : calcBalanceEvolution(transactions, range.from, range.to)
+  const { from, to } = range
+  const evolution = useLoad(
+    useCallback(
+      () => (rangeError ? Promise.resolve([]) : dashboardService.evolution({ from, to })),
+      [from, to, rangeError],
+    ),
+    changes,
+  )
+  const data = evolution.data ?? []
   const hasMovement = data.some((item) => item.income > 0 || item.expense > 0)
 
   let content
-  if (loading) {
+  if (evolution.status === 'error') {
+    content = <LoadError title="Não foi possível carregar o gráfico" onRetry={evolution.retry} />
+  } else if (!evolution.data) {
     content = <Skeleton variant="rect" height={CHART_HEIGHT} />
   } else if (!hasMovement) {
     content = (

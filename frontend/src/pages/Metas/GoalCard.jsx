@@ -27,11 +27,10 @@ function timeLeft(goal, today) {
  *   goal: object, today: string, onEdit: () => void, onDelete: () => void,
  *   onContribute: (kind: 'APORTE' | 'RESGATE') => void, onHistory: () => void,
  * }} props
- *   `goal` já vem com `status` e `progress` calculados
+ *   `goal` já vem com `status`, `progressPercent` e `remaining` calculados
  */
 export default function GoalCard({ goal, today, onEdit, onDelete, onContribute, onHistory }) {
   const badge = STATUS_BADGE[goal.status]
-  const remaining = Math.max(goal.targetAmount - goal.accumulated, 0)
   const completed = goal.status === GOAL_STATUS.COMPLETED
 
   return (
@@ -49,7 +48,7 @@ export default function GoalCard({ goal, today, onEdit, onDelete, onContribute, 
 
       <div className="goal-card__progress">
         <div className="goal-card__numbers">
-          <strong>{formatPercent(goal.progress)}</strong>
+          <strong>{formatPercent(goal.progressPercent)}</strong>
           <span>
             {formatCurrency(goal.accumulated)} / {formatCurrency(goal.targetAmount)}
           </span>
@@ -93,7 +92,7 @@ export default function GoalCard({ goal, today, onEdit, onDelete, onContribute, 
       </div>
 
       <footer className="goal-card__footer">
-        <span>{completed ? 'Meta alcançada' : `Faltam ${formatCurrency(remaining)}`}</span>
+        <span>{completed ? 'Meta alcançada' : `Faltam ${formatCurrency(goal.remaining)}`}</span>
         <span>Prazo: {formatDate(goal.deadline)}</span>
         <span className="goal-card__actions">
           <Button

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Badge from '../../components/Badge/Badge.jsx'
 import Button from '../../components/Button/Button.jsx'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
 import Pagination from '../../components/Pagination/Pagination.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
@@ -14,12 +15,8 @@ import { today } from '../../utils/date.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
 import TransactionFilters from './TransactionFilters.jsx'
 import TransactionTotals from './TransactionTotals.jsx'
-import {
-  applyFilters,
-  filtersToParams,
-  hasActiveFilters,
-  readFilters,
-} from './filterTransactions.js'
+import { filtersToParams, hasActiveFilters, readFilters } from './filterTransactions.js'
+import { useTransactionPage } from './useTransactionPage.js'
 import './TransacoesPage.css'
 
 const PAGE_SIZE = 20
@@ -37,15 +34,23 @@ export default function TransacoesPage() {
   const [clearCount, setClearCount] = useState(0)
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
-  const filtered = useMemo(
-    () => applyFilters(transactions, readFilters(searchParams), categoryById),
-    [transactions, searchParams, categoryById],
-  )
+  // A página atual vem do servidor; `transactions` muda depois de criar, editar ou excluir
+  const list = useTransactionPage(searchParams.toString(), PAGE_SIZE, {
+    enabled: status === 'ready',
+    refreshKey: transactions,
+  })
+  const result = list.page
 
   // Se uma exclusão esvaziar a última página, mostra a anterior
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(filters.page, pageCount)
-  const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageCount = Math.max(1, Math.ceil((result?.total ?? 0) / PAGE_SIZE))
+  const lastPageGone = result && result.items.length === 0 && filters.page > pageCount
+  useEffect(() => {
+    if (lastPageGone) {
+      setSearchParams(filtersToParams({ ...readFilters(searchParams), page: pageCount }), {
+        replace: true,
+      })
+    }
+  }, [lastPageGone, pageCount, searchParams, setSearchParams])
 
   // Mudar filtro ou ordem volta para a página 1
   const updateFilters = (changes) =>
@@ -146,9 +151,14 @@ export default function TransacoesPage() {
   ]
 
   let content
-  if (status === 'loading') {
+  if (status === 'loading' || (!result && list.status === 'loading')) {
     content = (
-      <div className="transactions__loading" aria-busy="true" aria-label="Carregando transações">
+      <div
+        className="transactions__loading"
+        role="status"
+        aria-busy="true"
+        aria-label="Carregando transações"
+      >
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} height={40} />
         ))}
@@ -162,7 +172,9 @@ export default function TransacoesPage() {
         action={newButton}
       />
     )
-  } else if (filtered.length === 0) {
+  } else if (list.status === 'error') {
+    content = <LoadError title="Não foi possível carregar as transações" onRetry={list.retry} />
+  } else if (result.total === 0) {
     content = (
       <EmptyState
         icon="search"
@@ -178,17 +190,19 @@ export default function TransacoesPage() {
   } else {
     content = (
       <>
-        <Table
-          caption="Transações"
-          columns={columns}
-          data={rows}
-          sort={filters.sort}
-          onSortChange={(sort) => updateFilters({ sort })}
-        />
+        <div aria-busy={list.status === 'loading'}>
+          <Table
+            caption="Transações"
+            columns={columns}
+            data={result.items}
+            sort={filters.sort}
+            onSortChange={(sort) => updateFilters({ sort })}
+          />
+        </div>
         <Pagination
-          page={currentPage}
+          page={Math.min(filters.page, pageCount)}
           pageSize={PAGE_SIZE}
-          total={filtered.length}
+          total={result.total}
           onPageChange={(page) =>
             setSearchParams(filtersToParams({ ...filters, page }), { replace: true })
           }
@@ -205,8 +219,8 @@ export default function TransacoesPage() {
         subtitle="Gerencie suas receitas e despesas"
         actions={newButton}
       />
-      {status === 'ready' && transactions.length > 0 && (
-        <TransactionTotals transactions={filtered} filtered={hasActiveFilters(filters)} />
+      {status === 'ready' && transactions.length > 0 && result && (
+        <TransactionTotals totals={result.totals} filtered={hasActiveFilters(filters)} />
       )}
       {status === 'ready' && transactions.length > 0 && (
         <TransactionFilters

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.jsx'
@@ -11,6 +11,7 @@ import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useToast } from '../../components/Toast/useToast.js'
 import { budgetService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
+import { useLoad } from '../../store/useLoad.js'
 import { formatMonth, monthOf, today } from '../../utils/date.js'
 import BudgetEditor from './BudgetEditor.jsx'
 import BudgetUsage from './BudgetUsage.jsx'
@@ -20,17 +21,16 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** RF23 e RF24: limites de gasto por categoria de despesa em cada mês e quanto já foi gasto. */
 export default function OrcamentoPage() {
-  const { categories, transactions, mutate } = useData()
+  const { categories, changes, mutate } = useData()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const month = MONTH.test(searchParams.get('mes') ?? '')
     ? searchParams.get('mes')
     : monthOf(today())
 
-  // Limites do mês: { month, items } para não mostrar os de outro mês enquanto carrega
-  const [loaded, setLoaded] = useState(null)
-  const [loadError, setLoadError] = useState(false)
-  const [version, setVersion] = useState(0)
+  // Uso do orçamento do mês, buscado de novo a cada alteração (transação, limite, cópia)
+  const load = useCallback(() => budgetService.get(month), [month])
+  const budget = useLoad(load, changes)
   const [editing, setEditing] = useState(false)
   // Edição com mudanças ainda não salvas e o mês para onde o usuário quer ir
   const [dirty, setDirty] = useState(false)
@@ -38,22 +38,9 @@ export default function OrcamentoPage() {
   const [confirmCopy, setConfirmCopy] = useState(false)
   const [copying, setCopying] = useState(false)
 
-  useEffect(() => {
-    let active = true
-    budgetService
-      .list(month)
-      .then((items) => active && setLoaded({ month, items }))
-      .catch(() => active && setLoadError(true))
-    return () => {
-      active = false
-    }
-  }, [month, version])
-
-  const budgets = loaded?.month === month ? loaded.items : null
-  const refresh = () => {
-    setLoadError(false)
-    setVersion((v) => v + 1)
-  }
+  // Enquanto busca de novo, continua mostrando o mesmo mês; outro mês mostra o skeleton (useLoad)
+  const usage = budget.data ?? null
+  const budgets = usage?.items ?? null
 
   // RN23: só categorias de despesa; "Metas/Reserva" não tem orçamento
   const expenseCategories = categories.filter((c) => c.type === 'SAIDA' && !c.isSystem)
@@ -79,7 +66,6 @@ export default function OrcamentoPage() {
       await mutate(() => budgetService.copyPrevious(month))
       toast.success('Orçamento copiado do mês anterior.')
       stopEditing()
-      refresh()
     } catch (error) {
       toast.error(
         error.status === 404
@@ -101,8 +87,8 @@ export default function OrcamentoPage() {
   )
 
   let content
-  if (loadError) {
-    content = <LoadError title="Não foi possível carregar o orçamento" onRetry={refresh} />
+  if (budget.status === 'error') {
+    content = <LoadError title="Não foi possível carregar o orçamento" onRetry={budget.retry} />
   } else if (!budgets) {
     content = <Skeleton variant="rect" height={280} />
   } else if (editing) {
@@ -113,10 +99,7 @@ export default function OrcamentoPage() {
         categories={expenseCategories}
         budgets={budgets}
         onChange={() => setDirty(true)}
-        onSaved={() => {
-          stopEditing()
-          refresh()
-        }}
+        onSaved={stopEditing}
         onCancel={stopEditing}
       />
     )
@@ -135,14 +118,7 @@ export default function OrcamentoPage() {
       />
     )
   } else {
-    content = (
-      <BudgetUsage
-        month={month}
-        budgets={budgets}
-        transactions={transactions}
-        categories={categories}
-      />
-    )
+    content = <BudgetUsage usage={usage} />
   }
 
   return (

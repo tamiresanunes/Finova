@@ -57,15 +57,37 @@ O modelo fica em `prisma/schema.prisma`. Ao mudar o modelo, rode `npm run db:mig
 
 Ficam no `.env.local` (gerado pelo CLI do Neon) ou no `.env`. Nenhum dos dois vai para o repositório; o modelo é o `.env.example`.
 
-| Variável                | Para que serve                                      |
-| ----------------------- | --------------------------------------------------- |
-| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API               |
-| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações                 |
-| `JWT_SECRET`            | Segredo que assina os tokens de login               |
-| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                     |
-| `FRONTEND_URL`          | Único endereço que pode chamar a API pelo navegador |
-| `PORT`                  | Porta da API (padrão `3333`)                        |
-| `TEST_DATABASE_URL`     | Banco dos testes de integração (no `.env.test`)     |
+| Variável                | Para que serve                                  |
+| ----------------------- | ----------------------------------------------- |
+| `DATABASE_URL`          | Endereço do PostgreSQL usado pela API           |
+| `DATABASE_URL_UNPOOLED` | Conexão direta, usada nas migrações             |
+| `JWT_SECRET`            | Segredo que assina os tokens de login           |
+| `JWT_EXPIRES_IN`        | Validade do token (padrão `1d`)                 |
+| `FRONTEND_URL`          | Endereços que podem chamar a API pelo navegador |
+| `PORT`                  | Porta da API (padrão `3333`)                    |
+| `TEST_DATABASE_URL`     | Banco dos testes de integração (no `.env.test`) |
+
+O `FRONTEND_URL` aceita vários endereços separados por vírgula, e um `*` vale um trecho do endereço sem pontos (para as prévias da Vercel). Qualquer outra origem fica sem o cabeçalho de CORS.
+
+## Publicação na Vercel
+
+A API e o frontend são dois projetos na Vercel ligados ao mesmo repositório, um com a pasta raiz `backend` e o outro com `frontend`.
+
+- `api/index.js` é a função serverless: exporta o app do Express, e o `vercel.json` manda todas as rotas para ela. Só a pasta `public` (com um `robots.txt`) é servida como arquivo estático.
+- No build, o `npm install` roda o `prisma generate` e o `npm run vercel-build` aplica as migrações pendentes (`prisma migrate deploy`).
+- Os segredos ficam só nas variáveis de ambiente da Vercel, nunca no repositório.
+
+| Variável                | Production                          | Preview                                           |
+| ----------------------- | ----------------------------------- | ------------------------------------------------- |
+| `DATABASE_URL`          | Banco principal do Neon, com pooler | Branch do Neon só para as prévias, com pooler     |
+| `DATABASE_URL_UNPOOLED` | Mesmo banco, conexão direta         | Mesma branch, conexão direta                      |
+| `JWT_SECRET`            | Texto longo e aleatório             | Outro texto longo e aleatório                     |
+| `JWT_EXPIRES_IN`        | `1d`                                | `1d`                                              |
+| `FRONTEND_URL`          | Endereço de produção do frontend    | `https://<projeto-frontend>-*-<conta>.vercel.app` |
+
+As prévias usam outra branch do Neon (`preview`) para que as migrações de um PR não mexam no banco de produção. A proteção "Vercel Authentication" fica desligada no projeto da API, para que as prévias do frontend consigam chamá-la pelo navegador; os dados continuam protegidos pelo login da própria API. Depois do primeiro deploy, as categorias padrão entram uma vez com `npm run db:seed` apontando para o banco de produção (sem `--demo`, que cria o usuário de demonstração).
+
+Para conferir: `GET <api>/api/health` responde `{ "status": "ok" }`, e o frontend publicado consegue cadastrar, entrar e criar uma transação.
 
 ## Organização
 
@@ -182,7 +204,7 @@ O e-mail é guardado em minúsculas e sem espaços, e a senha com bcrypt (custo 
 | `sortBy`, `order`        | `date` (padrão), `amount` ou `category` (nome); `desc` (padrão) ou `asc`     |
 | `page`, `pageSize`       | Página (padrão 1) e itens por página (padrão 20, máximo 100)                 |
 
-A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item traz `category: { name, color }`. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
+A resposta é `{ data: [...], meta: { page, pageSize, total, totals } }`, e cada item traz `category: { name, color }`. `totals` (`{ income, expense, balance }`) soma todas as transações do filtro, não só as da página, para os totais acima da tabela. Empates na ordenação são desfeitos pela data de criação, para a paginação não repetir nem pular itens. Parâmetro inválido (data ruim, período invertido, mínimo maior que o máximo, `sortBy` desconhecido, `pageSize` acima de 100) → `400` com o erro de cada um.
 
 **Dashboard:** as somas são feitas pelo banco, na hora da consulta, sem carregar as transações (RN01.3). Sem `month`, as rotas usam o mês atual no fuso do Brasil. Aportes e resgates de metas entram no saldo e nos totais, porque mexem no dinheiro (mesma regra do frontend). Mês ou parâmetro inválido → `400`.
 
@@ -257,7 +279,7 @@ A resposta é `{ data: [...], meta: { page, pageSize, total } }`, e cada item tr
 - **Pagar**, numa única operação no banco (RN26.1, RN25.3):
   - cria a transação, Saída (A pagar) ou Entrada (A receber), com o valor e a data do pagamento;
   - preenche `paidAt` e `transactionId`;
-  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos.
+  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos. Se a do mês seguinte já existe (a conta voltou para Pendente porque a transação foi excluída e foi paga de novo), ela é reaproveitada em vez de criar outra.
 - Pagar uma conta já paga → `409 BILL_ALREADY_PAID`, também com dois pedidos ao mesmo tempo.
 - Excluir a transação do pagamento faz a conta voltar para Pendente (RN22.4, feito na API de transações).
 - Conta de outro usuário → `404`.

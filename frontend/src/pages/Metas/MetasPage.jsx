@@ -11,7 +11,7 @@ import { useToast } from '../../components/Toast/useToast.js'
 import { goalService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
 import { today } from '../../utils/date.js'
-import { GOAL_STATUS, calcGoalProgress, calcGoalStatus } from '../../utils/finance/index.js'
+import { GOAL_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import ContributionForm from './ContributionForm.jsx'
 import ContributionHistory from './ContributionHistory.jsx'
@@ -28,7 +28,7 @@ const FILTERS = [
 const matchesFilter = (filter, goal) =>
   filter === 'todas' || (filter === 'concluidas') === (goal.status === GOAL_STATUS.COMPLETED)
 
-/** RF14 a RF16: metas em cards, com progresso e status que se atualizam sozinhos. */
+/** RF14 a RF16: metas em cards, com progresso e status calculados pela API. */
 export default function MetasPage() {
   const { status, goals, mutate } = useData()
   const toast = useToast()
@@ -52,13 +52,9 @@ export default function MetasPage() {
     ? searchParams.get('filtro')
     : 'ativas'
   const currentDay = today()
-  const withStatus = goals.map((goal) => ({
-    ...goal,
-    status: calcGoalStatus(goal, currentDay),
-    progress: calcGoalProgress(goal.accumulated, goal.targetAmount),
-  }))
-  const visible = withStatus.filter((goal) => matchesFilter(filter, goal))
-  const completedCount = withStatus.filter((g) => g.status === GOAL_STATUS.COMPLETED).length
+  // Progresso, quanto falta e status vêm calculados com cada meta
+  const visible = goals.filter((goal) => matchesFilter(filter, goal))
+  const completedCount = goals.filter((g) => g.status === GOAL_STATUS.COMPLETED).length
   const totalSaved = goals.reduce((sum, goal) => sum + Math.max(goal.accumulated, 0), 0)
 
   async function confirmDelete() {
@@ -83,7 +79,7 @@ export default function MetasPage() {
   let content
   if (status === 'loading') {
     content = (
-      <div className="goals-grid" aria-busy="true" aria-label="Carregando metas">
+      <div className="goals-grid" role="status" aria-busy="true" aria-label="Carregando metas">
         {[1, 2, 3, 4].map((key) => (
           <Skeleton key={key} variant="rect" height={170} />
         ))}
@@ -164,7 +160,7 @@ export default function MetasPage() {
       {status === 'ready' && goals.length > 0 && (
         <div className="goals-stats">
           <StatCard label="Metas ativas" icon="target" tone="primary">
-            <p className="text-value">{withStatus.length - completedCount}</p>
+            <p className="text-value">{goals.length - completedCount}</p>
           </StatCard>
           <StatCard label="Total acumulado" icon="trendingUp" tone="success">
             <p className="text-value text-income">{formatCurrency(totalSaved)}</p>
@@ -182,16 +178,16 @@ export default function MetasPage() {
       )}
 
       {/* A meta vem sempre do estado global, para mostrar o acumulado atualizado */}
-      {contributing && withStatus.some((g) => g.id === contributing.goalId) && (
+      {contributing && goals.some((g) => g.id === contributing.goalId) && (
         <ContributionForm
-          goal={withStatus.find((g) => g.id === contributing.goalId)}
+          goal={goals.find((g) => g.id === contributing.goalId)}
           kind={contributing.kind}
           onClose={() => setContributing(null)}
         />
       )}
-      {historyOf && withStatus.some((g) => g.id === historyOf) && (
+      {historyOf && goals.some((g) => g.id === historyOf) && (
         <ContributionHistory
-          goal={withStatus.find((g) => g.id === historyOf)}
+          goal={goals.find((g) => g.id === historyOf)}
           onClose={() => setHistoryOf(null)}
           onAdd={() => {
             setContributing({ goalId: historyOf, kind: 'APORTE' })

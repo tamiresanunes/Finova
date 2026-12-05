@@ -1,13 +1,15 @@
-import { lazy, Suspense, useDeferredValue, useState } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button.jsx'
 import Card from '../../components/Card/Card.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
 import Input from '../../components/Input/Input.jsx'
+import LoadError from '../../components/LoadError/LoadError.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
+import { reportService } from '../../services/index.js'
 import { useData } from '../../store/useData.js'
+import { useLoad } from '../../store/useLoad.js'
 import { addMonths, formatMonth, monthOf, today } from '../../utils/date.js'
-import { calcMonthComparison } from '../../utils/finance/index.js'
 import { formatCurrency, formatPercent } from '../../utils/format.js'
 
 import ExportMenu from './ExportMenu.jsx'
@@ -40,15 +42,22 @@ function Variation({ indicator, change }) {
 
   const up = amount > 0
   const good = up === indicator.upIsGood
+  const sign = up ? '+' : '−'
   const text = indicator.money
-    ? `${up ? '+' : '−'}${formatCurrency(Math.abs(amount))}${change.percent === null ? '' : ` (${up ? '+' : '−'}${formatPercent(Math.abs(change.percent), 1)})`}`
-    : `${up ? '+' : '−'}${Math.abs(amount).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.`
+    ? `${sign}${formatCurrency(Math.abs(amount))}`
+    : `${sign}${Math.abs(amount).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.`
+  // O percentual é uma parte à parte: em telas estreitas vai para a linha de baixo (#122)
+  const percent =
+    indicator.money && change.percent !== null
+      ? `(${sign}${formatPercent(Math.abs(change.percent), 1)})`
+      : null
 
   return (
     <span className={`variation ${good ? 'text-income' : 'text-expense'}`}>
       <Icon name={up ? 'trendingUp' : 'trendingDown'} size={14} />
       <span className="sr-only">{up ? 'Subiu' : 'Caiu'} </span>
-      {text}
+      <span className="variation__part">{text}</span>
+      {percent && <span className="variation__part">{percent}</span>}
     </span>
   )
 }
@@ -56,21 +65,38 @@ function Variation({ indicator, change }) {
 const formatValue = (indicator, value) =>
   indicator.money ? formatCurrency(value) : value === null ? '—' : formatPercent(value, 1)
 
+/**
+ * Meses da URL, sem repetidos e em ordem, de 2 a 6; sem 2 válidos, o mês passado e o atual.
+ * @returns {string} os meses separados por vírgula
+ */
+function selectedMonths(param, currentMonth) {
+  const months = [...new Set((param ?? '').split(',').filter((m) => MONTH.test(m)))].sort()
+  if (months.length < MIN_MONTHS) {
+    return [monthOf(addMonths(`${currentMonth}-01`, -1)), currentMonth].join(',')
+  }
+  return months.slice(0, MAX_MONTHS).join(',')
+}
+
+/** Indicadores calculados pela API; busca de novo ao mudar os meses ou a cada alteração. */
+function useComparison(monthsKey, changes) {
+  const load = useCallback(() => reportService.compare(monthsKey.split(',')), [monthsKey])
+  return useLoad(load, changes)
+}
+
 /** RF18: compara os mesmos indicadores (RN18.1) em 2 a 6 meses, que ficam na URL. */
 export default function MonthComparisonView() {
-  const { status, transactions, categories } = useData()
+  const { changes } = useData()
   const [searchParams, setSearchParams] = useSearchParams()
   const showChart = useDeferredValue(true, false)
   const currentMonth = monthOf(today())
   const [toAdd, setToAdd] = useState('')
   const [addError, setAddError] = useState('')
 
-  const fromUrl = (searchParams.get('meses') ?? '').split(',').filter((m) => MONTH.test(m))
-  const months = [...new Set(fromUrl)].sort()
-  const selected =
-    months.length >= MIN_MONTHS
-      ? months.slice(0, MAX_MONTHS)
-      : [monthOf(addMonths(`${currentMonth}-01`, -1)), currentMonth]
+  const monthsKey = selectedMonths(searchParams.get('meses'), currentMonth)
+  const selected = monthsKey.split(',')
+
+  const loaded = useComparison(monthsKey, changes)
+  const rows = loaded.data ?? null
 
   const setMonths = (list) =>
     setSearchParams({ aba: 'comparar', meses: [...list].sort().join(',') }, { replace: true })
@@ -83,8 +109,6 @@ export default function MonthComparisonView() {
     setMonths([...selected, toAdd])
     setToAdd('')
   }
-
-  const rows = calcMonthComparison(transactions, categories, selected)
 
   // Exporta a tabela comparativa dos meses que estão na tela
   async function exportComparison(format) {
@@ -101,14 +125,19 @@ export default function MonthComparisonView() {
     }
   }
 
-  if (status === 'loading') return <Skeleton variant="rect" height={320} />
+  let content
+  if (loaded.status === 'error') {
+    content = <LoadError title="Não foi possível carregar a comparação" onRetry={loaded.retry} />
+  } else if (!rows) {
+    content = <Skeleton variant="rect" height={320} />
+  }
 
   return (
     <div className="report">
       <Card
         title="Meses comparados"
         titleAs="h2"
-        actions={<ExportMenu onExport={exportComparison} />}
+        actions={<ExportMenu disabled={!rows} onExport={exportComparison} />}
       >
         <ul className="month-chips" aria-label="Meses comparados">
           {selected.map((month) => (
@@ -147,91 +176,103 @@ export default function MonthComparisonView() {
         )}
       </Card>
 
-      <Card title="Receitas e despesas por mês" titleAs="h2">
-        {showChart ? (
-          <Suspense fallback={<Skeleton variant="rect" height={280} />}>
-            <ComparisonChart rows={rows} />
-          </Suspense>
-        ) : (
-          <Skeleton variant="rect" height={280} />
-        )}
-      </Card>
+      {content ?? (
+        <>
+          <Card title="Receitas e despesas por mês" titleAs="h2">
+            {showChart ? (
+              <Suspense fallback={<Skeleton variant="rect" height={280} />}>
+                <ComparisonChart rows={rows} />
+              </Suspense>
+            ) : (
+              <Skeleton variant="rect" height={280} />
+            )}
+          </Card>
 
-      <Card title="Comparativo" titleAs="h2">
-        <div className="table-wrapper">
-          <table className="table comparison-table">
-            <caption className="sr-only">
-              Indicadores de cada mês, com a variação em relação ao mês anterior da seleção
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="table__th table__cell--left">
-                  Indicador
-                </th>
-                {rows.map((row) => (
-                  <th key={row.month} scope="col" className="table__th table__cell--right">
-                    {formatMonth(row.month)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {INDICATORS.map((indicator) => (
-                <tr key={indicator.key} className="table__row">
-                  <th scope="row" className="table__td comparison-table__label">
-                    {indicator.label}
-                  </th>
-                  {rows.map((row) => (
-                    <td
-                      key={row.month}
-                      className="table__td table__cell--right"
-                      data-label={formatMonth(row.month)}
-                    >
-                      <span className="comparison-table__value">
-                        {formatValue(indicator, row[indicator.key])}
-                      </span>
-                      <Variation indicator={indicator} change={row.variation?.[indicator.key]} />
-                    </td>
+          <Card title="Comparativo" titleAs="h2">
+            <div className="table-wrapper">
+              <table className="table comparison-table">
+                <caption className="sr-only">
+                  Indicadores de cada mês, com a variação em relação ao mês anterior da seleção
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="table__th table__cell--left">
+                      Indicador
+                    </th>
+                    {rows.map((row) => (
+                      <th key={row.month} scope="col" className="table__th table__cell--right">
+                        {formatMonth(row.month)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {INDICATORS.map((indicator) => (
+                    <tr key={indicator.key} className="table__row">
+                      <th scope="row" className="table__td comparison-table__label">
+                        {indicator.label}
+                      </th>
+                      {rows.map((row) => (
+                        <td
+                          key={row.month}
+                          className="table__td table__cell--right"
+                          data-label={formatMonth(row.month)}
+                        >
+                          <span className="comparison-table__cell">
+                            <span className="comparison-table__value">
+                              {formatValue(indicator, row[indicator.key])}
+                            </span>
+                            <Variation
+                              indicator={indicator}
+                              change={row.variation?.[indicator.key]}
+                            />
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="report__note">
+              A variação compara cada mês com o anterior da seleção. Aportes e resgates de metas não
+              entram nos valores.
+            </p>
+          </Card>
+
+          <Card title="Maiores despesas de cada mês" titleAs="h2">
+            <div className="top-categories">
+              {rows.map((row) => (
+                <section
+                  key={row.month}
+                  aria-label={`Maiores despesas de ${formatMonth(row.month)}`}
+                >
+                  <h3 className="top-categories__month">{formatMonth(row.month)}</h3>
+                  {row.topCategories.length === 0 ? (
+                    <p className="report__note">Sem despesas neste mês.</p>
+                  ) : (
+                    <ol className="top-categories__list">
+                      {row.topCategories.map((category) => (
+                        <li key={category.categoryId}>
+                          <span className="report-category">
+                            <span
+                              className="report-category__dot"
+                              style={{ backgroundColor: category.color }}
+                              aria-hidden="true"
+                            />
+                            {category.name}
+                          </span>
+                          <span>{formatCurrency(category.total)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="report__note">
-          A variação compara cada mês com o anterior da seleção. Aportes e resgates de metas não
-          entram nos valores.
-        </p>
-      </Card>
-
-      <Card title="Maiores despesas de cada mês" titleAs="h2">
-        <div className="top-categories">
-          {rows.map((row) => (
-            <section key={row.month} aria-label={`Maiores despesas de ${formatMonth(row.month)}`}>
-              <h3 className="top-categories__month">{formatMonth(row.month)}</h3>
-              {row.topCategories.length === 0 ? (
-                <p className="report__note">Sem despesas neste mês.</p>
-              ) : (
-                <ol className="top-categories__list">
-                  {row.topCategories.map((category) => (
-                    <li key={category.categoryId}>
-                      <span className="report-category">
-                        <span
-                          className="report-category__dot"
-                          style={{ backgroundColor: category.color }}
-                          aria-hidden="true"
-                        />
-                        {category.name}
-                      </span>
-                      <span>{formatCurrency(category.total)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          ))}
-        </div>
-      </Card>
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   )
 }

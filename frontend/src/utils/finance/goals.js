@@ -55,3 +55,18 @@ export function calcGoalStatus(goal, today) {
   const behind = calcGoalExpectedProgress(goal, today) - progress > LATE_TOLERANCE
   return behind ? GOAL_STATUS.LATE : GOAL_STATUS.ON_TRACK
 }
+
+/**
+ * Tudo o que a API devolve calculado em cada meta (igual a `describeGoal` do backend).
+ * @param {Pick<Goal, 'accumulated' | 'targetAmount' | 'createdAt' | 'deadline'>} goal
+ * @param {string} today "AAAA-MM-DD"
+ */
+export function describeGoal(goal, today) {
+  return {
+    accumulated: goal.accumulated,
+    progressPercent: calcGoalProgress(goal.accumulated, goal.targetAmount),
+    remaining: Math.max(0, sumMoney([goal.targetAmount, -goal.accumulated])),
+    expectedProgressPercent: calcGoalExpectedProgress(goal, today),
+    status: calcGoalStatus(goal, today),
+  }
+}

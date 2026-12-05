@@ -1,38 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SORT, applyFilters, filtersToParams, readFilters } from './filterTransactions.js'
+import { DEFAULT_SORT, filtersToParams, filtersToQuery, readFilters } from './filterTransactions.js'
 import { PERIODS, periodOf } from '../../utils/period.js'
 
 const TODAY = '2026-11-25'
 const range = (value) => PERIODS.find((p) => p.value === value).range(TODAY)
 
-const categoryById = new Map([
-  ['cat-a', { name: 'Alimentação' }],
-  ['cat-l', { name: 'Lazer' }],
-  ['cat-s', { name: 'Salário' }],
-])
-
-let seq = 0
-const tx = (date, amount, categoryId, description, type = 'SAIDA') => ({
-  id: `t${++seq}`,
-  date,
-  amount,
-  categoryId,
-  description,
-  type,
-  createdAt: `${date}T12:00:0${seq % 10}.000Z`,
-})
-
-const transactions = [
-  tx('2026-11-20', 50, 'cat-a', 'Padaria Pão Quente'),
-  tx('2026-11-05', 6200, 'cat-s', 'Salário', 'ENTRADA'),
-  tx('2026-10-15', 180, 'cat-l', 'Show'),
-  tx('2026-09-02', 960, 'cat-a', 'Compra no atacado'),
-  tx('2025-12-30', 75, 'cat-l', 'Cinema'),
-]
-
 const filtersWith = (changes) => ({ ...readFilters(new URLSearchParams()), ...changes })
-const descriptions = (list) => list.map((t) => t.description)
 
 describe('atalhos de período', () => {
   it('calculam as datas a partir de hoje', () => {
@@ -49,86 +23,54 @@ describe('atalhos de período', () => {
   })
 })
 
-describe('applyFilters', () => {
-  it('sem filtros, ordena da mais recente para a mais antiga', () => {
-    expect(descriptions(applyFilters(transactions, filtersWith({}), categoryById))).toEqual([
-      'Padaria Pão Quente',
-      'Salário',
-      'Show',
-      'Compra no atacado',
-      'Cinema',
-    ])
+describe('filtersToQuery', () => {
+  it('sem filtros: data decrescente, página 1, sem parâmetros vazios', () => {
+    expect(filtersToQuery(filtersWith({}), 20)).toEqual({
+      q: undefined,
+      from: undefined,
+      to: undefined,
+      type: undefined,
+      categoryIds: [],
+      minAmount: undefined,
+      maxAmount: undefined,
+      sortBy: 'date',
+      order: 'desc',
+      page: 1,
+      pageSize: 20,
+    })
   })
 
-  it('filtra por período (datas inclusivas)', () => {
-    const result = applyFilters(transactions, filtersWith(range('mes-passado')), categoryById)
-    expect(descriptions(result)).toEqual(['Show'])
+  it('leva filtros, busca, ordenação e página para a API', () => {
+    const filters = filtersWith({
+      q: '  pão ',
+      ...range('mes-passado'),
+      categoryIds: ['cat-a', 'cat-l'],
+      type: 'SAIDA',
+      min: 10,
+      max: 200,
+      sort: { key: 'amount', direction: 'asc' },
+      page: 3,
+    })
+    expect(filtersToQuery(filters, 20)).toEqual({
+      q: 'pão',
+      from: '2026-10-01',
+      to: '2026-10-31',
+      type: 'SAIDA',
+      categoryIds: ['cat-a', 'cat-l'],
+      minAmount: 10,
+      maxAmount: 200,
+      sortBy: 'amount',
+      order: 'asc',
+      page: 3,
+      pageSize: 20,
+    })
   })
 
-  it('filtra por uma ou mais categorias', () => {
-    const result = applyFilters(
-      transactions,
-      filtersWith({ categoryIds: ['cat-l', 'cat-s'] }),
-      categoryById,
-    )
-    expect(descriptions(result)).toEqual(['Salário', 'Show', 'Cinema'])
-  })
-
-  it('filtra por faixa de valores e ignora a faixa se o mínimo passar do máximo', () => {
-    expect(
-      descriptions(applyFilters(transactions, filtersWith({ min: 75, max: 180 }), categoryById)),
-    ).toEqual(['Show', 'Cinema'])
-    expect(
-      applyFilters(transactions, filtersWith({ min: 500, max: 100 }), categoryById),
-    ).toHaveLength(5)
-  })
-
-  it('busca sem diferenciar maiúsculas e acentos', () => {
-    expect(
-      descriptions(applyFilters(transactions, filtersWith({ q: 'pao QUENTE' }), categoryById)),
-    ).toEqual(['Padaria Pão Quente'])
-    expect(
-      descriptions(applyFilters(transactions, filtersWith({ q: 'SALARIO' }), categoryById)),
-    ).toEqual(['Salário'])
-  })
-
-  it('combina filtros, busca e ordenação', () => {
-    const result = applyFilters(
-      transactions,
-      filtersWith({
-        type: 'SAIDA',
-        from: '2026-01-01',
-        categoryIds: ['cat-a', 'cat-l'],
-        sort: { key: 'amount', direction: 'asc' },
-      }),
-      categoryById,
-    )
-    expect(descriptions(result)).toEqual(['Padaria Pão Quente', 'Show', 'Compra no atacado'])
-  })
-
-  it('ordena por categoria em ordem alfabética', () => {
-    const result = applyFilters(
-      transactions,
-      filtersWith({ sort: { key: 'category', direction: 'asc' } }),
-      categoryById,
-    )
-    expect(result.map((t) => categoryById.get(t.categoryId).name)).toEqual([
-      'Alimentação',
-      'Alimentação',
-      'Lazer',
-      'Lazer',
-      'Salário',
-    ])
-  })
-
-  it('não altera a lista recebida', () => {
-    const copy = [...transactions]
-    applyFilters(
-      transactions,
-      filtersWith({ sort: { key: 'amount', direction: 'asc' } }),
-      categoryById,
-    )
-    expect(transactions).toEqual(copy)
+  it('ignora a faixa de valores se o mínimo passar do máximo (RN11.3)', () => {
+    expect(filtersToQuery(filtersWith({ min: 500, max: 100 }), 20)).toMatchObject({
+      minAmount: undefined,
+      maxAmount: undefined,
+    })
   })
 })
 

@@ -147,6 +147,32 @@ describe('cadastro', () => {
   })
 })
 
+describe('troca de usuário no mesmo navegador', () => {
+  it('"Sair" apaga a sessão e os dados em memória: o próximo usuário não vê os do anterior', async () => {
+    const user = renderAt('/login')
+    await user.type(field('E-mail'), DEMO_USER.email)
+    await user.type(field('Senha'), DEMO_USER.password)
+    await user.click(submit('Entrar'))
+    expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Últimas transações' }, { timeout: 5000 })
+    expect(screen.queryByText('Nenhuma transação ainda')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(readSession()).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Criar conta' }))
+    await user.type(field('Nome'), 'Bruno Lima')
+    await user.type(field('E-mail'), 'bruno@exemplo.com')
+    await user.type(field('Senha'), '12345678')
+    await user.type(field('Confirmar senha'), '12345678')
+    await user.click(submit('Criar conta'))
+
+    expect(await screen.findByRole('heading', { name: 'Olá, Bruno' })).toBeInTheDocument()
+    expect(
+      await screen.findByText('Nenhuma transação ainda', {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
+  })
+})
+
 describe('recuperar senha', () => {
   it('o login leva à tela de recuperar senha', async () => {
     const user = renderAt('/login')

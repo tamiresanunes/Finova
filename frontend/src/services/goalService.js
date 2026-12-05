@@ -1,16 +1,18 @@
 import { GOALS_CATEGORY_ID } from '../mocks/categories.js'
 import { newId } from '../mocks/db.js'
 import { today } from '../utils/date.js'
-import { calcGoalAccumulated } from '../utils/finance/goals.js'
-import { assertValid, mockRequest, notFound, toMoney } from './request.js'
+import { calcGoalAccumulated, describeGoal } from '../utils/finance/goals.js'
+import { api } from './http.js'
+import { assertValid, mockRequest, notFound, selectService, toMoney } from './request.js'
 import { insertTransaction } from './transactionService.js'
 
 /**
  * @typedef {{
- *   id: string, name: string, targetAmount: number, deadline: string,
- *   createdAt: string, accumulated: number
+ *   id: string, name: string, targetAmount: number, deadline: string, createdAt: string,
+ *   accumulated: number, progressPercent: number, remaining: number,
+ *   expectedProgressPercent: number, status: 'EM_DIA' | 'ATRASADA' | 'CONCLUIDA'
  * }} Goal  `accumulated` = soma dos aportes, com resgates negativos (RN28.1).
- *   Progresso e status: `calcGoalProgress` e `calcGoalStatus` (utils/finance).
+ *   Progresso, quanto falta e status vêm calculados (pela API ou por `describeGoal`).
  * @typedef {{
  *   id: string, goalId: string, amount: number, date: string,
  *   source: 'MANUAL' | 'TRANSACAO', transactionId: string | null
@@ -22,7 +24,11 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const accumulatedOf = (data, goalId) =>
   calcGoalAccumulated(data.contributions.filter((contribution) => contribution.goalId === goalId))
 
-const withAccumulated = (data, goal) => ({ ...goal, accumulated: accumulatedOf(data, goal.id) })
+/** A meta no formato da API, com acumulado, progresso, quanto falta e status. */
+export const toGoal = (data, goal) => ({
+  ...goal,
+  ...describeGoal({ ...goal, accumulated: accumulatedOf(data, goal.id) }, today()),
+})
 
 function find(data, id) {
   const goal = data.goals.find((candidate) => candidate.id === id)
@@ -70,7 +76,7 @@ function addContribution(data, goal, { amount, date, source }) {
   return contribution
 }
 
-export const goalService = {
+const mockGoalService = {
   /**
    * GET /goals — todas as metas, com o valor acumulado.
    * @returns {Promise<Goal[]>} ordenadas pelo prazo
@@ -78,7 +84,7 @@ export const goalService = {
   list() {
     return mockRequest(({ data }) =>
       data.goals
-        .map((goal) => withAccumulated(data, goal))
+        .map((goal) => toGoal(data, goal))
         .sort((a, b) => a.deadline.localeCompare(b.deadline)),
     )
   },
@@ -89,7 +95,7 @@ export const goalService = {
    * @returns {Promise<Goal>}
    */
   get(id) {
-    return mockRequest(({ data }) => withAccumulated(data, find(data, id)))
+    return mockRequest(({ data }) => toGoal(data, find(data, id)))
   },
 
   /**
@@ -112,7 +118,7 @@ export const goalService = {
       data.goals.push(goal)
       if (initialAmount > 0)
         addContribution(data, goal, { amount: initialAmount, date: today(), source: 'MANUAL' })
-      return withAccumulated(data, goal)
+      return toGoal(data, goal)
     })
   },
 
@@ -126,7 +132,7 @@ export const goalService = {
     return mockRequest(({ data }) => {
       const goal = find(data, id)
       Object.assign(goal, validate(input, { isNew: false }))
-      return withAccumulated(data, goal)
+      return toGoal(data, goal)
     })
   },
 
@@ -202,3 +208,19 @@ export const goalService = {
     })
   },
 }
+
+// API real (INT05): progresso e status calculados pelo servidor; o erro de resgate maior que o
+// acumulado volta em `fields.amount`
+const apiGoalService = {
+  list: () => api.get('/goals'),
+  get: (id) => api.get(`/goals/${id}`),
+  create: (input) => api.post('/goals', input),
+  update: (id, input) => api.put(`/goals/${id}`, input),
+  remove: (id) => api.delete(`/goals/${id}`),
+  listContributions: (goalId) => api.get(`/goals/${goalId}/contributions`),
+  addContribution: (goalId, input) => api.post(`/goals/${goalId}/contributions`, input),
+  removeContribution: (goalId, contributionId) =>
+    api.delete(`/goals/${goalId}/contributions/${contributionId}`),
+}
+
+export const goalService = selectService(mockGoalService, apiGoalService)

@@ -128,6 +128,32 @@ describe('sessão', () => {
     renderApp('/contas')
     expect(screen.getByRole('heading', { level: 1, name: 'Contas' })).toBeInTheDocument()
   })
+
+  it('ao abrir o app, confirma a sessão e atualiza os dados do usuário (GET /auth/me)', async () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ ...session, user: { ...session.user, name: 'Nome Antigo' } }),
+    )
+    renderApp('/')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY)).user.name).toBe('Ana Souza')
+  })
+
+  it('token recusado (401): sai da conta e o login avisa que a sessão expirou', async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, token: 'token-vencido' }))
+    renderApp('/metas')
+    expect(
+      await screen.findByText(
+        'Sua sessão expirou. Entre novamente.',
+        { selector: '[role="status"]' },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta' })).toBeInTheDocument()
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+  })
 })
 
 describe('página 404', () => {

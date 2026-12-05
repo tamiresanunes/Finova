@@ -1,15 +1,13 @@
-import { sumMoney } from '../../utils/finance/money.js'
 import { formatCurrency } from '../../utils/format.js'
 
 /**
- * Totais das transações que estão na lista (já com filtros e busca aplicados).
- * @param {{ transactions: object[], filtered: boolean }} props
+ * Totais de todas as transações do filtro e da busca (não só da página), vindos da listagem.
+ * @param {{
+ *   totals: import('../../services/transactionService.js').TransactionTotals, filtered: boolean,
+ * }} props
  */
-export default function TransactionTotals({ transactions, filtered }) {
-  const amounts = (type) => transactions.filter((t) => t.type === type).map((t) => t.amount)
-  const income = sumMoney(amounts('ENTRADA'))
-  const expense = sumMoney(amounts('SAIDA'))
-  const balance = sumMoney([income, -expense])
+export default function TransactionTotals({ totals, filtered }) {
+  const { income, expense, balance } = totals
 
   return (
     <section
