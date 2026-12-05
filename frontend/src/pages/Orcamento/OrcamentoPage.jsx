@@ -38,8 +38,8 @@ export default function OrcamentoPage() {
   const [confirmCopy, setConfirmCopy] = useState(false)
   const [copying, setCopying] = useState(false)
 
-  // Enquanto busca de novo, continua mostrando o mesmo mês; outro mês mostra o skeleton
-  const usage = budget.data?.month === month ? budget.data : null
+  // Enquanto busca de novo, continua mostrando o mesmo mês; outro mês mostra o skeleton (useLoad)
+  const usage = budget.data ?? null
   const budgets = usage?.items ?? null
 
   // RN23: só categorias de despesa; "Metas/Reserva" não tem orçamento

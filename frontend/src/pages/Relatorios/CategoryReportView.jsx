@@ -107,8 +107,8 @@ export default function CategoryReportView() {
     [from, to, rangeError],
   )
   const loaded = useLoad(load, changes)
-  // Enquanto busca de novo, continua mostrando o mesmo período
-  const report = loaded.data?.from === from && loaded.data?.to === to ? loaded.data : null
+  // Enquanto busca de novo, continua mostrando o mesmo período; outro período fica vazio (useLoad)
+  const report = loaded.data ?? null
   const hasData = report && (report.expenses.length > 0 || report.incomes.length > 0)
 
   // RN20.2: exporta o período e os totais da tela, com a lista de todas as transações dele
