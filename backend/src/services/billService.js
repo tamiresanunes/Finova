@@ -125,6 +125,8 @@ const alreadyPaid = () => new AppError(409, 'BILL_ALREADY_PAID', 'Esta conta já
  * POST /bills/:id/pay — RF26, numa única operação no banco:
  * cria a Saída (A pagar) ou Entrada (A receber) com o valor e a data do pagamento (RN26.1),
  * preenche `paidAt` e `transactionId` e, se a conta é recorrente, cria a do mês seguinte (RN25.3).
+ * Se a do mês seguinte já existe (a conta foi paga, voltou para Pendente e é paga de novo),
+ * ela é reaproveitada em vez de criar outra igual.
  * Conta já paga → 409, inclusive quando dois pedidos chegam juntos.
  */
 export async function payBill(userId, id, { paidAt, amount }) {
@@ -132,7 +134,20 @@ export async function payBill(userId, id, { paidAt, amount }) {
   if (bill.paidAt) throw alreadyPaid()
 
   const paidDay = toDateOnly(paidAt)
-  const [paid, nextBill] = await prisma
+  const nextDue = toDateOnly(nextDueDate(toIsoDate(bill.dueDate)))
+  const existingNext = bill.recurring
+    ? await prisma.bill.findFirst({
+        where: {
+          userId,
+          type: bill.type,
+          categoryId: bill.categoryId,
+          description: bill.description,
+          recurring: true,
+          dueDate: nextDue,
+        },
+      })
+    : null
+  const [paid, createdNext] = await prisma
     .$transaction([
       // Só atualiza se ainda não foi paga: o segundo de dois pagamentos simultâneos não encontra a conta
       prisma.bill.update({
@@ -152,7 +167,7 @@ export async function payBill(userId, id, { paidAt, amount }) {
         },
         include: { transaction: true },
       }),
-      ...(bill.recurring
+      ...(bill.recurring && !existingNext
         ? [
             prisma.bill.create({
               data: {
@@ -162,7 +177,7 @@ export async function payBill(userId, id, { paidAt, amount }) {
                 description: bill.description,
                 amount: bill.amount,
                 recurring: true,
-                dueDate: toDateOnly(nextDueDate(toIsoDate(bill.dueDate))),
+                dueDate: nextDue,
               },
             }),
           ]
@@ -172,6 +187,7 @@ export async function payBill(userId, id, { paidAt, amount }) {
       throw error.code === 'P2025' ? alreadyPaid() : error
     })
 
+  const nextBill = existingNext ?? createdNext
   return {
     bill: toBillDto(paid),
     transaction: toTransactionDto(paid.transaction),

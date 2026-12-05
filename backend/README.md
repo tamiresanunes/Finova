@@ -279,7 +279,7 @@ A resposta é `{ data: [...], meta: { page, pageSize, total, totals } }`, e cada
 - **Pagar**, numa única operação no banco (RN26.1, RN25.3):
   - cria a transação, Saída (A pagar) ou Entrada (A receber), com o valor e a data do pagamento;
   - preenche `paidAt` e `transactionId`;
-  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos.
+  - se a conta é recorrente, cria a do mês seguinte. O dia 31 vira o último dia de meses mais curtos. Se a do mês seguinte já existe (a conta voltou para Pendente porque a transação foi excluída e foi paga de novo), ela é reaproveitada em vez de criar outra.
 - Pagar uma conta já paga → `409 BILL_ALREADY_PAID`, também com dois pedidos ao mesmo tempo.
 - Excluir a transação do pagamento faz a conta voltar para Pendente (RN22.4, feito na API de transações).
 - Conta de outro usuário → `404`.

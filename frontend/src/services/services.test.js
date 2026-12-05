@@ -426,6 +426,17 @@ describe('billService', () => {
     })
   })
 
+  it('pagar de novo depois de excluir a transação reaproveita a conta do mês seguinte (#120)', async () => {
+    const created = await billService.create(bill)
+    const first = await billService.pay(created.id, { paidAt: '2026-01-30', amount: 125 })
+    await transactionService.remove(first.transaction.id)
+
+    const again = await billService.pay(created.id, { paidAt: '2026-01-31', amount: 125 })
+    expect(again.nextBill.id).toBe(first.nextBill.id)
+    const bills = (await billService.list()).filter((b) => b.description === bill.description)
+    expect(bills).toHaveLength(2)
+  })
+
   it('a receber cria uma Entrada; excluir a conta mantém a transação', async () => {
     const created = await billService.create({
       ...bill,
