@@ -58,7 +58,9 @@ Ele já vem com 6 meses de transações, 3 metas, orçamento do mês e contas a 
 
 Os outros comandos (testes, lint, build) estão no [README do frontend](frontend/README.md).
 
-A API (em construção na M5) roda à parte; veja o [README do backend](backend/README.md).
+A API roda à parte; veja o [README do backend](backend/README.md). A publicação na Vercel (dois projetos, um para a API e outro para o frontend) está descrita no [README do backend](backend/README.md#publicação-na-vercel) e no [do frontend](frontend/README.md#publicação-na-vercel).
+
+Em produção: o app fica em https://finova-frontend-six.vercel.app e a API em https://finova-api-peach.vercel.app/api.
 
 ## Como o sistema está organizado
 

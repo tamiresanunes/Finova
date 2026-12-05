@@ -1,0 +1,9 @@
+# Arquivos que o CLI da Vercel não envia ao publicar desta pasta (os deploys pelo GitHub já não têm estes arquivos)
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.neon
+**/dist
+**/coverage
+.claude

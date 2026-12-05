@@ -3,6 +3,7 @@ import request from 'supertest'
 import { describe, expect, it, vi } from 'vitest'
 import app from './app.js'
 import { AppError } from './lib/errors.js'
+import { originMatcher } from './lib/origins.js'
 import { errorHandler } from './middlewares/errorHandler.js'
 
 const FRONTEND_URL = 'http://localhost:5173'
@@ -27,6 +28,26 @@ describe('CORS', () => {
 
     const other = await request(app).get('/api/health').set('Origin', 'https://outro-site.com')
     expect(other.headers['access-control-allow-origin']).not.toBe('https://outro-site.com')
+  })
+})
+
+describe('originMatcher (FRONTEND_URL)', () => {
+  it('produção: só o endereço exato, com ou sem barra no fim da configuração', () => {
+    const allowed = originMatcher('https://finova.vercel.app/')
+    expect(allowed('https://finova.vercel.app')).toBe(true)
+    expect(allowed('https://finova.vercel.app.evil.com')).toBe(false)
+    expect(allowed('http://finova.vercel.app')).toBe(false)
+    expect(allowed(undefined)).toBe(false)
+  })
+
+  it('prévias: o * aceita um trecho sem pontos, e vários endereços vão por vírgula', () => {
+    const allowed = originMatcher(
+      'https://finova.vercel.app, https://finova-frontend-*-conta.vercel.app',
+    )
+    expect(allowed('https://finova-frontend-git-feature-55-conta.vercel.app')).toBe(true)
+    expect(allowed('https://finova.vercel.app')).toBe(true)
+    expect(allowed('https://finova-frontend-x.evil.com-conta.vercel.app')).toBe(false)
+    expect(allowed('https://finova-frontend-abc-outra.vercel.app')).toBe(false)
   })
 })
 
