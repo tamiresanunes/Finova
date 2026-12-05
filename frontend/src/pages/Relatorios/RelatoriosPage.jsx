@@ -22,7 +22,7 @@ export default function RelatoriosPage() {
       <PageHeader title="Relatórios" subtitle="Análise detalhada das suas finanças" />
 
       <div className="report-insights">
-        <InsightsCard title="Insights do mês" month={monthOf(today())} today={today()} />
+        <InsightsCard title="Insights do mês" month={monthOf(today())} />
       </div>
 
       <SegmentedControl

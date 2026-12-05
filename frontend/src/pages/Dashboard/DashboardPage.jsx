@@ -93,7 +93,6 @@ export default function DashboardPage() {
             <GoalsSummary goals={goals} />
             <InsightsCard
               month={month}
-              today={currentDay}
               limit={2}
               actions={<Link to={PATHS.relatorios}>Ver todos</Link>}
             />
