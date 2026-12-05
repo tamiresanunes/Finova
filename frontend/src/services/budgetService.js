@@ -1,10 +1,21 @@
 import { categoriesOf, newId } from '../mocks/db.js'
 import { addMonths } from '../utils/date.js'
-import { assertValid, mockRequest, notFound, toMoney } from './request.js'
+import { calcBudgetUsage } from '../utils/finance/budget.js'
+import { api } from './http.js'
+import { assertValid, mockRequest, notFound, selectService, toMoney } from './request.js'
 
 /**
  * @typedef {{ id: string, categoryId: string, month: string, limit: number }} Budget
- *   `month` em "AAAA-MM". Gasto, % e status vêm de `calcBudgetUsage` (utils/finance).
+ *   Limite de uma categoria no mês ("AAAA-MM"), como fica guardado.
+ * @typedef {{ id: string, name: string, color: string }} BudgetCategory
+ * @typedef {{
+ *   month: string,
+ *   items: { category: BudgetCategory, limit: number, spent: number, percent: number,
+ *     status: 'DENTRO' | 'PROXIMO' | 'ESTOURADO' }[],
+ *   totals: { limit: number, spent: number, remaining: number, percent: number },
+ *   unbudgeted: { category: BudgetCategory, spent: number }[],
+ * }} BudgetUsage  O orçamento do mês como a API devolve: limites com gasto, %, status (RN24.1 a
+ *   RN24.3), os totais e as categorias com gasto sem limite. `items` pelo nome da categoria.
  */
 
 const MONTH = /^\d{4}-\d{2}$/
@@ -20,19 +31,42 @@ function replaceMonth(data, month, items) {
     ...data.budgets.filter((budget) => budget.month !== month),
     ...items.map(({ categoryId, limit }) => ({ id: newId(), categoryId, month, limit })),
   ]
-  return ofMonth(data, month)
+  return usageOf(data, month)
 }
 
-export const budgetService = {
+/** O mesmo cálculo da API, com as funções de `utils/finance`. */
+function usageOf(data, month) {
+  const categories = categoriesOf(data)
+  const byId = new Map(categories.map(({ id, name, color }) => [id, { id, name, color }]))
+  const { items, totals, unbudgeted } = calcBudgetUsage(
+    ofMonth(data, month),
+    data.transactions,
+    categories,
+    month,
+  )
+  return {
+    month,
+    items: items
+      .map(({ categoryId, ...item }) => ({ category: byId.get(categoryId), ...item }))
+      .sort((a, b) => a.category.name.localeCompare(b.category.name, 'pt-BR')),
+    totals,
+    unbudgeted: unbudgeted.map(({ categoryId, spent }) => ({
+      category: byId.get(categoryId),
+      spent,
+    })),
+  }
+}
+
+const mockBudgetService = {
   /**
-   * GET /budgets?month=AAAA-MM — limites definidos no mês.
+   * GET /budgets?month=AAAA-MM — RF24: limites do mês com o gasto de cada um.
    * @param {string} month
-   * @returns {Promise<Budget[]>}
+   * @returns {Promise<BudgetUsage>}
    */
-  list(month) {
+  get(month) {
     return mockRequest(({ data }) => {
       assertMonth(month)
-      return ofMonth(data, month)
+      return usageOf(data, month)
     })
   },
 
@@ -41,7 +75,7 @@ export const budgetService = {
    * RN23.1 e RN23.2: limite > 0, só categorias de despesa e uma vez por categoria.
    * @param {string} month
    * @param {{ categoryId: string, limit: number }[]} items
-   * @returns {Promise<Budget[]>} 400 com os erros por categoria (chave = categoryId)
+   * @returns {Promise<BudgetUsage>} 400 com os erros por categoria (chave = categoryId)
    */
   save(month, items) {
     return mockRequest(({ data }) => {
@@ -70,7 +104,7 @@ export const budgetService = {
   /**
    * POST /budgets/:month/copy-previous — RN23.3. Substitui os limites do mês pelos do anterior.
    * @param {string} month
-   * @returns {Promise<Budget[]>} 404 se o mês anterior não tem orçamento
+   * @returns {Promise<BudgetUsage>} 404 se o mês anterior não tem orçamento
    */
   copyPrevious(month) {
     return mockRequest(({ data }) => {
@@ -81,3 +115,12 @@ export const budgetService = {
     })
   },
 }
+
+// API real (INT06): o gasto de cada limite é somado pelo servidor
+const apiBudgetService = {
+  get: (month) => api.get('/budgets', { query: { month } }),
+  save: (month, items) => api.put(`/budgets/${month}`, { items }),
+  copyPrevious: (month) => api.post(`/budgets/${month}/copy-previous`),
+}
+
+export const budgetService = selectService(mockBudgetService, apiBudgetService)

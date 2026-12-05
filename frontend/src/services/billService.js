@@ -1,14 +1,18 @@
 import { categoriesOf, newId } from '../mocks/db.js'
-import { addMonths } from '../utils/date.js'
-import { ApiError, assertValid, mockRequest, notFound, toMoney } from './request.js'
+import { addMonths, today } from '../utils/date.js'
+import { BILL_STATUS, describeBill } from '../utils/finance/bills.js'
+import { sumMoney } from '../utils/finance/money.js'
+import { api } from './http.js'
+import { ApiError, assertValid, mockRequest, notFound, selectService, toMoney } from './request.js'
 import { insertTransaction } from './transactionService.js'
 
 /**
  * @typedef {{
  *   id: string, type: 'PAGAR' | 'RECEBER', description: string, amount: number,
  *   dueDate: string, categoryId: string, recurring: boolean,
- *   paidAt: string | null, transactionId: string | null
- * }} Bill  Status (Pendente, Vencida, Paga/Recebida) vem de `calcBillStatus` (utils/finance).
+ *   paidAt: string | null, transactionId: string | null,
+ *   status: 'PENDENTE' | 'VENCIDA' | 'PAGA', daysUntilDue: number
+ * }} Bill  Status (RN26.2) e dias até o vencimento vêm calculados (pela API ou por `describeBill`).
  * @typedef {{
  *   type: 'PAGAR' | 'RECEBER', description: string, amount: number,
  *   dueDate: string, categoryId: string, recurring?: boolean
@@ -43,13 +47,16 @@ function validate(data, input) {
   }
 }
 
+/** A conta no formato da API, com status e dias até o vencimento. */
+const toBill = (bill) => ({ ...bill, ...describeBill(bill, today()) })
+
 function find(data, id) {
   const bill = data.bills.find((candidate) => candidate.id === id)
   if (!bill) throw notFound('Conta')
   return bill
 }
 
-export const billService = {
+const mockBillService = {
   /**
    * GET /bills?type= — ordenadas pelo vencimento, as mais próximas primeiro (RN27.2).
    * @param {{ type?: 'PAGAR' | 'RECEBER' }} [params]
@@ -59,8 +66,25 @@ export const billService = {
     return mockRequest(({ data }) =>
       data.bills
         .filter((bill) => !type || bill.type === type)
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .map(toBill),
     )
+  },
+
+  /**
+   * GET /bills/summary — a pagar e a receber ainda não pagas (vencidas incluídas) e o total vencido.
+   * @returns {Promise<{ toPayPending: number, toReceivePending: number, overdue: number }>}
+   */
+  summary() {
+    return mockRequest(({ data }) => {
+      const bills = data.bills.map(toBill)
+      const total = (predicate) => sumMoney(bills.filter(predicate).map((bill) => bill.amount))
+      return {
+        toPayPending: total((bill) => bill.type === 'PAGAR' && !bill.paidAt),
+        toReceivePending: total((bill) => bill.type === 'RECEBER' && !bill.paidAt),
+        overdue: total((bill) => bill.status === BILL_STATUS.OVERDUE),
+      }
+    })
   },
 
   /**
@@ -72,7 +96,7 @@ export const billService = {
     return mockRequest(({ data }) => {
       const bill = { id: newId(), ...validate(data, input), paidAt: null, transactionId: null }
       data.bills.push(bill)
-      return bill
+      return toBill(bill)
     })
   },
 
@@ -83,7 +107,7 @@ export const billService = {
    * @returns {Promise<Bill>}
    */
   update(id, input) {
-    return mockRequest(({ data }) => Object.assign(find(data, id), validate(data, input)))
+    return mockRequest(({ data }) => toBill(Object.assign(find(data, id), validate(data, input))))
   },
 
   /**
@@ -137,7 +161,20 @@ export const billService = {
         }
         data.bills.push(nextBill)
       }
-      return { bill, transaction, nextBill }
+      return { bill: toBill(bill), transaction, nextBill: nextBill && toBill(nextBill) }
     })
   },
 }
+
+// API real (INT06): status e totais calculados pelo servidor; pagar cria a transação e, se a
+// conta é recorrente, a do mês seguinte, numa única operação
+const apiBillService = {
+  list: ({ type } = {}) => api.get('/bills', { query: { type } }),
+  summary: () => api.get('/bills/summary'),
+  create: (input) => api.post('/bills', input),
+  update: (id, input) => api.put(`/bills/${id}`, input),
+  remove: (id) => api.delete(`/bills/${id}`),
+  pay: (id, input) => api.post(`/bills/${id}/pay`, input),
+}
+
+export const billService = selectService(mockBillService, apiBillService)
