@@ -3,7 +3,6 @@ import { resetMockData } from '../mocks/db.js'
 import {
   alertService,
   billService,
-  budgetService,
   categoryService,
   goalService,
   settingsService,
@@ -11,7 +10,6 @@ import {
   DEFAULT_SETTINGS,
 } from '../services/index.js'
 import { NOT_INTEGRATED } from '../services/request.js'
-import { monthOf, today } from '../utils/date.js'
 import { DataContext } from './DataContext.js'
 
 const initialState = {
@@ -21,7 +19,6 @@ const initialState = {
   transactions: [],
   goals: [],
   bills: [],
-  budgets: [],
   alerts: [],
   settings: DEFAULT_SETTINGS,
   // Conta as alterações feitas por `mutate`: quem busca dados direto da API (ex.: os blocos do
@@ -30,8 +27,8 @@ const initialState = {
 }
 
 /**
- * Transição da M7: com a API ligada, as áreas que ainda não foram integradas (INT04 a INT07)
- * respondem NOT_INTEGRATED e entram vazias, para as já integradas funcionarem. Outros erros seguem.
+ * Transição da M7: com a API ligada, o que ainda não foi integrado responde NOT_INTEGRATED e entra
+ * vazio, para o resto funcionar. Outros erros seguem.
  */
 const orEmpty = (promise, empty) =>
   promise.catch((error) => {
@@ -62,17 +59,14 @@ export default function DataProvider({ children }) {
 
   const reload = useCallback(async () => {
     try {
-      const [categories, transactions, goals, bills, budgets, alerts, settings] = await Promise.all(
-        [
-          categoryService.list(),
-          transactionService.list({ pageSize: 0 }),
-          orEmpty(goalService.list(), []),
-          orEmpty(billService.list(), []),
-          orEmpty(budgetService.list(monthOf(today())), []), // limites do mês atual
-          orEmpty(alertService.list(), []), // alertas ativos, sem os dispensados e os desligados
-          orEmpty(settingsService.get(), DEFAULT_SETTINGS),
-        ],
-      )
+      const [categories, transactions, goals, bills, alerts, settings] = await Promise.all([
+        categoryService.list(),
+        transactionService.list({ pageSize: 0 }),
+        goalService.list(),
+        billService.list(),
+        alertService.list(), // alertas ativos, sem os dispensados e os desligados
+        orEmpty(settingsService.get(), DEFAULT_SETTINGS),
+      ])
       dispatch({
         type: 'loaded',
         data: {
@@ -80,7 +74,6 @@ export default function DataProvider({ children }) {
           transactions: transactions.items,
           goals,
           bills,
-          budgets,
           alerts,
           settings,
         },

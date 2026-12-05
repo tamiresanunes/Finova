@@ -79,19 +79,22 @@ Com `VITE_USE_MOCK=false`, os serviços chamam o backend em `VITE_API_URL` pelo 
 
 Cada serviço escolhe a implementação com `selectService(simulado, api)`: os métodos que ainda não foram integrados continuam no simulado, que responde 503 (`code: 'NOT_INTEGRATED'`) com a API ligada. Até o fim da M7, o estado global (`DataProvider`) carrega essas áreas vazias, para as já integradas funcionarem. Os simulados continuam disponíveis para desenvolvimento e testes.
 
-| Área                      | Rotas da API                                                      | Issue |
-| ------------------------- | ----------------------------------------------------------------- | ----- |
-| Login e cadastro          | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`         | INT02 |
-| Transações e categorias   | `/transactions` (listagem, criar, editar, excluir), `/categories` | INT03 |
-| Dashboard e alertas       | `/dashboard/*`, `GET /goals?status=active`, `/alerts`             | INT04 |
-| Metas, aportes e resgates | `/goals`, `/goals/:id/contributions`                              | INT05 |
+| Área                      | Rotas da API                                                       | Issue |
+| ------------------------- | ------------------------------------------------------------------ | ----- |
+| Login e cadastro          | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`          | INT02 |
+| Transações e categorias   | `/transactions` (listagem, criar, editar, excluir), `/categories`  | INT03 |
+| Dashboard e alertas       | `/dashboard/*`, `GET /goals?status=active`, `/alerts`              | INT04 |
+| Metas, aportes e resgates | `/goals`, `/goals/:id/contributions`                               | INT05 |
+| Orçamento e contas        | `/budgets` (com `copy-previous`), `/bills` (com `summary` e `pay`) | INT06 |
 
 Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. Recuperar senha e editar o perfil ainda não têm rota no backend.
 
-Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. Enquanto Orçamento, Relatórios e Insights ainda calculam no navegador (INT05 a INT07), o estado global busca todas as transações em páginas de 100.
+Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. Enquanto Relatórios e Insights ainda calculam no navegador (INT07), o estado global busca todas as transações em páginas de 100.
 
 No Dashboard, cada bloco (resumo, gráficos, últimas transações, metas) busca a sua rota com o hook `useLoad`: mostra skeleton enquanto carrega e, se falhar, só aquele bloco avisa com "Tentar novamente". O resumo vem de `/dashboard/summary`; a variação compara com o mês anterior até o mesmo dia, usando os totais de `GET /transactions`. O gráfico de evolução aceita até 24 meses, como a API. Toda alteração feita por `mutate` soma 1 em `changes` no estado global, e os blocos buscam de novo. Os alertas vêm de `GET /alerts` e "Dispensar" chama `POST /alerts/:key/dismiss`.
 
 Cada meta vem da API com `accumulated`, `progressPercent`, `remaining`, `expectedProgressPercent` e `status` já calculados; o simulado devolve o mesmo formato com `describeGoal` (`utils/finance`). Um aporte ou resgate "do saldo" cria a transação em Metas/Reserva no servidor, e o `mutate` recarrega saldo e transações. Se a API recusa um resgate maior que o acumulado, a mensagem aparece no campo Valor.
+
+No Orçamento, `GET /budgets?month` já traz cada limite com a categoria, o gasto, a % e o status, os totais e as categorias com gasto sem limite; a tela busca de novo a cada alteração (`changes`), como os blocos do Dashboard. Em Contas, cada conta vem com `status` e `daysUntilDue`, e os três totais vêm de `GET /bills/summary`. Pagar (`POST /bills/:id/pay`) cria a transação e, se a conta é recorrente, a do mês seguinte; o `mutate` recarrega contas, saldo, transações e alertas, então a próxima conta aparece sem recarregar a página. Os simulados devolvem os mesmos formatos (`describeBill` em `utils/finance`).
 
 Para testar com a API na sua máquina, crie um `.env.development.local` (não vai para o Git) com `VITE_USE_MOCK=false`, suba o backend e reinicie o `npm run dev`.

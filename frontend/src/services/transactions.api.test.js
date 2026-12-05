@@ -154,7 +154,7 @@ describe('categoryService com a API', () => {
   })
 
   it('o que ainda não foi integrado responde NOT_INTEGRATED sem chamar a API', async () => {
-    await expect(services.billService.list()).rejects.toMatchObject({ code: 'NOT_INTEGRATED' })
+    await expect(services.settingsService.get()).rejects.toMatchObject({ code: 'NOT_INTEGRATED' })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

@@ -70,9 +70,10 @@ describe('orçamento mensal: definir limites', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar orçamento' }))
 
     expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument()
-    const saved = await budgetService.list(thisMonth)
-    expect(saved.find((b) => b.categoryId === 'cat-educacao')?.limit).toBe(200)
-    expect(saved.some((b) => b.categoryId === 'cat-lazer')).toBe(false)
+    const { items } = await budgetService.get(thisMonth)
+    expect(items.find((i) => i.category.id === 'cat-educacao')?.limit).toBe(200)
+    expect(items.some((i) => i.category.id === 'cat-lazer')).toBe(false)
+    // A tela busca de novo depois de salvar
     const card = await limitsCard()
     expect(within(card).getByText('Educação')).toBeInTheDocument()
   })
@@ -89,8 +90,8 @@ describe('orçamento mensal: definir limites', () => {
     expect(
       await screen.findByRole('region', { name: `Gastos de ${formatMonth(nextMonth)}` }),
     ).toHaveTextContent('Moradia')
-    expect(await budgetService.list(nextMonth)).toHaveLength(
-      (await budgetService.list(thisMonth)).length,
+    expect((await budgetService.get(nextMonth)).items).toHaveLength(
+      (await budgetService.get(thisMonth)).items.length,
     )
   })
 
@@ -106,7 +107,9 @@ describe('orçamento mensal: definir limites', () => {
     expect(
       await screen.findByText('O mês anterior não tem orçamento para copiar.'),
     ).toBeInTheDocument()
-    await waitFor(async () => expect(await budgetService.list(thisMonth)).not.toHaveLength(0))
+    await waitFor(async () =>
+      expect((await budgetService.get(thisMonth)).items).not.toHaveLength(0),
+    )
   })
 
   it('trocar o mês carrega os limites daquele mês', async () => {

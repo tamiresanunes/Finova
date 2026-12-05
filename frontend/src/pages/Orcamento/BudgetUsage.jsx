@@ -3,7 +3,7 @@ import Card from '../../components/Card/Card.jsx'
 import ProgressBar from '../../components/ProgressBar/ProgressBar.jsx'
 import StatCard from '../../components/StatCard/StatCard.jsx'
 import { formatMonth } from '../../utils/date.js'
-import { BUDGET_STATUS, calcBudgetUsage } from '../../utils/finance/index.js'
+import { BUDGET_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency, formatPercent } from '../../utils/format.js'
 
 const STATUS = {
@@ -27,12 +27,11 @@ function CategoryName({ category }) {
 
 /**
  * RF24: quanto já foi gasto de cada limite no mês, os totais e as categorias com gasto
- * e sem orçamento (RN24.1 a RN24.3). Muda sozinho quando as transações mudam.
- * @param {{ month: string, budgets: object[], transactions: object[], categories: object[] }} props
+ * e sem orçamento (RN24.1 a RN24.3), como a API calcula.
+ * @param {{ usage: import('../../services/budgetService.js').BudgetUsage }} props
  */
-export default function BudgetUsage({ month, budgets, transactions, categories }) {
-  const categoryById = new Map(categories.map((c) => [c.id, c]))
-  const { items, totals, unbudgeted } = calcBudgetUsage(budgets, transactions, categories, month)
+export default function BudgetUsage({ usage }) {
+  const { month, items, totals, unbudgeted } = usage
   const sorted = [...items].sort((a, b) => b.percent - a.percent)
 
   return (
@@ -59,10 +58,10 @@ export default function BudgetUsage({ month, budgets, transactions, categories }
       <Card title={`Gastos de ${formatMonth(month)}`} titleAs="h2">
         <ul className="budget-usage__list">
           {sorted.map((item) => {
-            const category = categoryById.get(item.categoryId)
+            const { category } = item
             const status = STATUS[item.status]
             return (
-              <li key={item.categoryId} className="budget-usage__item">
+              <li key={category.id} className="budget-usage__item">
                 <div className="budget-usage__header">
                   <CategoryName category={category} />
                   <Badge tone={status.tone}>{status.label}</Badge>
@@ -70,7 +69,7 @@ export default function BudgetUsage({ month, budgets, transactions, categories }
                 <ProgressBar
                   value={item.spent}
                   max={item.limit}
-                  label={`Gasto em ${category?.name ?? 'categoria'}`}
+                  label={`Gasto em ${category.name}`}
                   tone={status.bar}
                 />
                 <p className="budget-usage__amounts">
@@ -95,8 +94,8 @@ export default function BudgetUsage({ month, budgets, transactions, categories }
           </p>
           <ul className="budget-list">
             {unbudgeted.map((item) => (
-              <li key={item.categoryId} className="budget-list__item">
-                <CategoryName category={categoryById.get(item.categoryId)} />
+              <li key={item.category.id} className="budget-list__item">
+                <CategoryName category={item.category} />
                 <span className="budget-list__limit">{formatCurrency(item.spent)}</span>
               </li>
             ))}

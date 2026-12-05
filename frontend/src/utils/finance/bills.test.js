@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { BILL_STATUS, calcBillStatus } from './bills.js'
+import { BILL_STATUS, calcBillStatus, describeBill } from './bills.js'
 
 const TODAY = '2026-11-25'
 
@@ -18,5 +18,18 @@ describe('calcBillStatus', () => {
     expect(calcBillStatus({ paidAt: '2026-11-28', dueDate: '2026-11-20' }, TODAY)).toBe(
       BILL_STATUS.PAID,
     )
+  })
+})
+
+describe('describeBill', () => {
+  it('traz o status e os dias até o vencimento, como a API (negativo = já venceu)', () => {
+    expect(describeBill({ paidAt: null, dueDate: '2026-11-28' }, TODAY)).toEqual({
+      status: BILL_STATUS.PENDING,
+      daysUntilDue: 3,
+    })
+    expect(describeBill({ paidAt: null, dueDate: '2026-11-20' }, TODAY)).toEqual({
+      status: BILL_STATUS.OVERDUE,
+      daysUntilDue: -5,
+    })
   })
 })

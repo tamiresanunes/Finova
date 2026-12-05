@@ -1,7 +1,6 @@
 import Badge from '../../components/Badge/Badge.jsx'
 import Button from '../../components/Button/Button.jsx'
 import Icon from '../../components/Icon/Icon.jsx'
-import { diffDays } from '../../utils/date.js'
 import { BILL_STATUS } from '../../utils/finance/index.js'
 import { formatCurrency, formatDate } from '../../utils/format.js'
 
@@ -13,12 +12,12 @@ function statusBadge(status, toPay) {
   return { tone: 'neutral', label: 'Pendente' }
 }
 
-function dueText(bill, status, today) {
+function dueText(bill) {
   const toPay = bill.type === 'PAGAR'
-  if (status === BILL_STATUS.PAID) {
+  if (bill.status === BILL_STATUS.PAID) {
     return `${toPay ? 'Paga' : 'Recebida'} em ${formatDate(bill.paidAt)}`
   }
-  const days = diffDays(today, bill.dueDate)
+  const days = bill.daysUntilDue
   if (days < 0) return `Venceu há ${-days} ${days === -1 ? 'dia' : 'dias'}`
   if (days === 0) return 'Vence hoje'
   if (days <= DUE_SOON_DAYS) return `Vence em ${days} ${days === 1 ? 'dia' : 'dias'}`
@@ -28,15 +27,16 @@ function dueText(bill, status, today) {
 /**
  * Card de uma conta a pagar ou a receber, com o status (RN26.2).
  * @param {{
- *   bill: object, status: string, category: object | undefined, today: string,
+ *   bill: import('../../services/billService.js').Bill, category: object | undefined,
  *   onPay: () => void, onEdit: () => void, onDelete: () => void,
- * }} props
+ * }} props  `bill` já vem com `status` e `daysUntilDue` calculados
  */
-export default function BillCard({ bill, status, category, today, onPay, onEdit, onDelete }) {
+export default function BillCard({ bill, category, onPay, onEdit, onDelete }) {
+  const { status } = bill
   const toPay = bill.type === 'PAGAR'
   const badge = statusBadge(status, toPay)
   const overdue = status === BILL_STATUS.OVERDUE
-  const dueSoon = status === BILL_STATUS.PENDING && diffDays(today, bill.dueDate) <= DUE_SOON_DAYS
+  const dueSoon = status === BILL_STATUS.PENDING && bill.daysUntilDue <= DUE_SOON_DAYS
 
   return (
     <article
@@ -77,7 +77,7 @@ export default function BillCard({ bill, status, category, today, onPay, onEdit,
         className={`bill-card__due ${overdue ? 'bill-card__due--overdue' : ''} ${dueSoon ? 'bill-card__due--soon' : ''}`}
       >
         <Icon name={overdue ? 'alertCircle' : 'bills'} size={14} />
-        {dueText(bill, status, today)}
+        {dueText(bill)}
       </p>
 
       <footer className="bill-card__footer">

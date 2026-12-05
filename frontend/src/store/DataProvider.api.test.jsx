@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { writeSession } from '../auth/session.js'
 
-// Transição da M7: com a API ligada, categorias, transações (INT03), alertas (INT04) e metas (INT05) já foram integrados
+// Transição da M7: com a API ligada, só as configurações ainda não foram integradas e entram com o padrão
 let DataProvider
 let useData
 let fetchMock
@@ -43,12 +43,13 @@ function Summary() {
 }
 
 describe('DataProvider com a API ligada', () => {
-  it('carrega categorias e transações da API; as áreas ainda não integradas entram vazias', async () => {
+  it('carrega da API; as configurações, ainda não integradas, entram com o padrão', async () => {
     fetchMock.mockImplementation(async (url) => {
       const { pathname } = new URL(url)
       if (pathname.endsWith('/categories')) return json(200, [{ id: 'c1' }, { id: 'c2' }])
       if (pathname.endsWith('/alerts')) return json(200, [{ key: 'a' }])
       if (pathname.endsWith('/goals')) return json(200, [{ id: 'g1' }, { id: 'g2' }])
+      if (pathname.endsWith('/bills')) return json(200, [{ id: 'b1' }, { id: 'b2' }, { id: 'b3' }])
       return json(200, page([{ id: 't1' }]))
     })
     render(
@@ -58,7 +59,7 @@ describe('DataProvider com a API ligada', () => {
     )
     expect(
       await screen.findByText(
-        '2 categorias, 1 transações, 2 metas, 0 contas, 1 alertas, com configurações',
+        '2 categorias, 1 transações, 2 metas, 3 contas, 1 alertas, com configurações',
       ),
     ).toBeInTheDocument()
   })
