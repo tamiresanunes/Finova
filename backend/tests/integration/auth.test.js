@@ -56,6 +56,46 @@ describe('cadastro e login (BE03) no banco real', () => {
   })
 })
 
+describe('perfil e senha (BE19) no banco real', () => {
+  it('edita o perfil, recusa o e-mail de outra conta e mantém o novo no /me', async () => {
+    const owner = await createTestUser()
+    const other = await createTestUser()
+    const taken = await owner.api.put('/api/auth/me', { name: 'Ana', email: other.user.email })
+    expect(taken.status).toBe(409)
+
+    const email = `novo-${Date.now()}@teste.finova`
+    const saved = await owner.api.put('/api/auth/me', {
+      name: 'Ana Lima',
+      email: email.toUpperCase(),
+      phone: '(51) 3333-4444',
+      city: 'Bagé, RS',
+    })
+    expect(saved.status).toBe(200)
+    expect((await owner.api.get('/api/auth/me')).body.user).toMatchObject({
+      name: 'Ana Lima',
+      email,
+      phone: '(51) 3333-4444',
+      city: 'Bagé, RS',
+    })
+  })
+
+  it('troca a senha com bcrypt; a antiga deixa de entrar e a nova entra', async () => {
+    const { user, password, api } = await createTestUser()
+    const response = await api.put('/api/auth/password', {
+      currentPassword: password,
+      newPassword: 'outra-senha-9',
+    })
+    expect(response.status).toBe(204)
+    const saved = await prisma.user.findUnique({ where: { id: user.id } })
+    expect(await bcrypt.compare('outra-senha-9', saved.passwordHash)).toBe(true)
+
+    const loginWith = (pw) =>
+      anonymous().post('/api/auth/login').send({ email: user.email, password: pw })
+    expect((await loginWith(password)).status).toBe(401)
+    expect((await loginWith('outra-senha-9')).status).toBe(200)
+  })
+})
+
 describe('isolamento entre usuários (BE04) no banco real', () => {
   async function seedOwnData(api) {
     const category = (

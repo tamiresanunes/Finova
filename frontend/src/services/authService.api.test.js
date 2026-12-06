@@ -82,8 +82,25 @@ describe('authService com a API', () => {
     expect(lastCall().headers.Authorization).toBe('Bearer jwt')
   })
 
+  it('perfil usa PUT /auth/me e devolve só o usuário; senha usa PUT /auth/password', async () => {
+    writeSession({ user, token: 'jwt' })
+    reply(200, { user: { ...user, city: 'Bagé, RS' } })
+    const input = { name: 'Ana', email: 'ana@exemplo.com', phone: '', city: 'Bagé, RS' }
+    await expect(authService.updateProfile(input)).resolves.toMatchObject({ city: 'Bagé, RS' })
+    expect(lastCall()).toMatchObject({ method: 'PUT', body: input })
+    expect(lastCall().url).toMatch(/\/auth\/me$/)
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    const passwords = { currentPassword: 'senha1234', newPassword: 'nova-senha-1' }
+    await authService.changePassword(passwords)
+    expect(lastCall()).toMatchObject({ method: 'PUT', body: passwords })
+    expect(lastCall().url).toMatch(/\/auth\/password$/)
+  })
+
   it('o que o backend ainda não tem continua no simulado (503 com a API ligada)', async () => {
-    await expect(authService.updateProfile({ name: 'Ana' })).rejects.toMatchObject({ status: 503 })
+    await expect(
+      authService.requestPasswordReset({ email: 'ana@exemplo.com' }),
+    ).rejects.toMatchObject({ status: 503 })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

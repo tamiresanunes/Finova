@@ -24,6 +24,7 @@ vi.mock('./lib/prisma.js', () => {
           users.push(user)
           return user
         },
+        update: async ({ where, data }) => Object.assign(users.find(matches(where)), data),
       },
     },
   }
@@ -167,5 +168,69 @@ describe('GET /api/auth/me', () => {
   it('token de uma conta que não existe mais → 401', async () => {
     const token = jwt.sign({}, SECRET, { subject: 'user-apagado', expiresIn: '1h' })
     expect((await me(token)).status).toBe(401)
+  })
+})
+
+describe('PUT /api/auth/me e PUT /api/auth/password', () => {
+  const put = (path, token, body) =>
+    request(app).put(path).set('Authorization', `Bearer ${token}`).send(body)
+
+  it('atualiza o perfil; telefone e cidade vazios ficam vazios', async () => {
+    const { token } = (await register(valid)).body
+    const response = await put('/api/auth/me', token, {
+      name: ' Ana Lima ',
+      email: 'ANA.LIMA@finova.app',
+      phone: '(11) 99999-0000',
+      city: 'Campinas, SP',
+    })
+    expect(response.status).toBe(200)
+    expect(response.body.user).toMatchObject({
+      name: 'Ana Lima',
+      email: 'ana.lima@finova.app',
+      phone: '(11) 99999-0000',
+      city: 'Campinas, SP',
+    })
+    const cleared = await put('/api/auth/me', token, { name: 'Ana', email: 'ana@finova.app' })
+    expect(cleared.body.user).toMatchObject({ phone: '', city: '' })
+  })
+
+  it('perfil inválido → 400 por campo; e-mail de outra conta → 409', async () => {
+    const { token } = (await register(valid)).body
+    await register({ ...valid, email: 'bia@finova.app' })
+    const invalid = await put('/api/auth/me', token, { name: '', email: 'x', phone: '123' })
+    expect(invalid.status).toBe(400)
+    expect(invalid.body.error.details.map((d) => d.field)).toEqual(['name', 'email', 'phone'])
+    const taken = await put('/api/auth/me', token, { name: 'Ana', email: 'bia@finova.app' })
+    expect(taken.status).toBe(409)
+  })
+
+  it('troca a senha só com a senha atual certa; a nova vale no login', async () => {
+    const { token } = (await register(valid)).body
+    const wrong = await put('/api/auth/password', token, {
+      currentPassword: 'errada123',
+      newPassword: 'nova-senha-1',
+    })
+    expect(wrong.status).toBe(400)
+    expect(wrong.body.error.details).toEqual([
+      { field: 'currentPassword', message: 'Senha atual incorreta.' },
+    ])
+    const short = await put('/api/auth/password', token, {
+      currentPassword: 'senha1234',
+      newPassword: '123',
+    })
+    expect(short.body.error.details.map((d) => d.field)).toEqual(['newPassword'])
+
+    const ok = await put('/api/auth/password', token, {
+      currentPassword: 'senha1234',
+      newPassword: 'nova-senha-1',
+    })
+    expect(ok.status).toBe(204)
+    expect((await login(valid)).status).toBe(401)
+    expect((await login({ ...valid, password: 'nova-senha-1' })).status).toBe(200)
+  })
+
+  it('sem token → 401', async () => {
+    expect((await request(app).put('/api/auth/me').send({})).status).toBe(401)
+    expect((await request(app).put('/api/auth/password').send({})).status).toBe(401)
   })
 })
