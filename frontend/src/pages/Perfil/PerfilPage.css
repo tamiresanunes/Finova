@@ -50,3 +50,19 @@
 .profile-form__actions {
   grid-column: 1 / -1;
 }
+
+.profile {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* Deixa a senha atual sozinha na primeira linha, com a nova e a confirmação lado a lado */
+.profile-form__spacer {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .profile-form__spacer {
+    display: block;
+  }
+}
