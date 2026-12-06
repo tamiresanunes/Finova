@@ -94,6 +94,7 @@ Cada serviço escolhe a implementação com `selectService(simulado, api)`: os m
 | Metas, aportes e resgates | `/goals`, `/goals/:id/contributions`                               | INT05 |
 | Orçamento e contas        | `/budgets` (com `copy-previous`), `/bills` (com `summary` e `pay`) | INT06 |
 | Relatórios e insights     | `/reports/categories`, `/reports/compare`, `/insights`             | INT07 |
+| Configurações             | `/settings`                                                        | BE18  |
 
 Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. No Perfil, salvar usa `PUT /auth/me` e atualiza o nome no resto do sistema; o cartão Senha troca a senha com `PUT /auth/password`, conferindo a atual. Recuperar senha ainda não tem rota no backend.
 

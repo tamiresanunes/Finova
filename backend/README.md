@@ -162,6 +162,7 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `/api/alerts`                  | Sim   | Alertas ativos e dispensar (veja abaixo)                                                                                                         |
 | `/api/reports`                 | Sim   | Relatório por categoria e comparação entre meses (veja abaixo)                                                                                   |
 | `/api/insights`                | Sim   | Insights do mês (veja abaixo)                                                                                                                    |
+| `/api/settings`                | Sim   | Preferências da tela de Configurações (veja abaixo)                                                                                              |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`. O token vale por `JWT_EXPIRES_IN` (padrão 1 dia).
 
@@ -323,6 +324,8 @@ A resposta é `{ data: [...], meta: { page, pageSize, total, totals } }`, e cada
 - A variação traz `absolute` e `percent` (`null` quando o valor anterior é zero); a da taxa de poupança é em pontos percentuais.
 - Aportes e resgates de metas ("Metas/Reserva") não entram: são dinheiro guardado, não gasto nem ganho.
 - O banco soma por categoria e tipo (e por mês, na comparação); `src/rules/reports.js` monta o resultado com as mesmas regras do frontend, e um teste unitário confere que sai igual.
+
+**Configurações:** `GET /api/settings` → `{ spendingAlerts, goalReminders, weeklySummary, animations, hideBalances, autoBackup }`, as preferências salvas completadas com o padrão. `PATCH /api/settings` com uma ou mais dessas chaves (`true` ou `false`) muda só as enviadas e devolve todas; chave desconhecida, valor que não é `true`/`false` ou corpo vazio → `400`. Ficam no campo `settings` do usuário.
 
 **Insights (RF21):** `GET /api/insights?month=AAAA-MM&limit=5` → `[{ type, title, message, impact }]`, do maior impacto para o menor (`impact` em reais). Padrão: mês atual e 5 (máximo 5); mês ou `limit` inválido → `400`.
 
