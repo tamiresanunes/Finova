@@ -27,7 +27,7 @@ As capturas usam o usuário de demonstração, com dados fictícios.
 | **Relatórios** | Receitas e despesas por categoria em qualquer período, comparação de 2 a 6 meses com a variação de cada indicador, insights automáticos e exportação em PDF e CSV.                                                                                                       |
 | **Categorias** | Categorias padrão de receita e despesa, e categorias próprias de cada usuário.                                                                                                                                                                                           |
 
-> **Ainda só no modo simulado:** as telas de Configurações (preferências), a edição do Perfil e o pedido de nova senha ("Esqueceu a senha?") não têm rota na API. Com a API ligada, elas não salvam nada. Nenhuma delas faz parte dos requisitos do MVP (RF01 a RF30).
+> **Ainda só no modo simulado:** o pedido de nova senha ("Esqueceu a senha?") não tem rota na API, porque precisa de um serviço de e-mail. Com a API ligada, ele não envia nada. Não faz parte dos requisitos do MVP (RF01 a RF30).
 
 ## Tecnologias e por que cada uma
 
@@ -176,7 +176,7 @@ Todas ficam em `/api`. Menos as de cadastro, login e health, todas exigem o cabe
 | Área       | Rotas                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Saúde      | `GET /health`                                                                                                           |
-| Conta      | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`                                                               |
+| Conta      | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/me`, `PUT /auth/password`                         |
 | Categorias | `GET /categories`, `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id`                                  |
 | Transações | `GET /transactions`, `POST /transactions`, `GET /transactions/:id`, `PUT /transactions/:id`, `DELETE /transactions/:id` |
 | Dashboard  | `GET /dashboard/summary`, `GET /dashboard/evolution`, `GET /dashboard/expenses-by-category`, `GET /dashboard/recent`    |
