@@ -10,6 +10,7 @@ import { dashboardRoutes } from './dashboardRoutes.js'
 import { goalRoutes } from './goalRoutes.js'
 import { insightRoutes } from './insightRoutes.js'
 import { reportRoutes } from './reportRoutes.js'
+import { settingsRoutes } from './settingsRoutes.js'
 import { transactionRoutes } from './transactionRoutes.js'
 
 /**
@@ -34,3 +35,4 @@ routes.use('/bills', requireAuth, billRoutes)
 routes.use('/alerts', requireAuth, alertRoutes)
 routes.use('/reports', requireAuth, reportRoutes)
 routes.use('/insights', requireAuth, insightRoutes)
+routes.use('/settings', requireAuth, settingsRoutes)

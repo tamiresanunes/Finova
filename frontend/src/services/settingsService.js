@@ -1,4 +1,5 @@
-import { ApiError, mockRequest } from './request.js'
+import { api } from './http.js'
+import { ApiError, mockRequest, selectService } from './request.js'
 
 /**
  * @typedef {{
@@ -20,7 +21,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 /** Preferências salvas, completadas com o padrão (bancos antigos não têm `settings`). */
 export const settingsOf = (data) => ({ ...DEFAULT_SETTINGS, ...data.settings })
 
-export const settingsService = {
+const mockSettingsService = {
   /**
    * GET /settings
    * @returns {Promise<Settings>}
@@ -46,3 +47,11 @@ export const settingsService = {
     })
   },
 }
+
+// API real (BE18): as mesmas rotas, com as preferências guardadas no usuário
+const apiSettingsService = {
+  get: () => api.get('/settings'),
+  update: (changes) => api.patch('/settings', changes),
+}
+
+export const settingsService = selectService(mockSettingsService, apiSettingsService)
