@@ -42,7 +42,7 @@ describe('configurações', () => {
       expect(screen.getByRole('heading', { name: group })).toBeInTheDocument()
     }
     expect(toggle('Alertas de gasto alto')).toHaveAttribute('aria-checked', 'true')
-    expect(toggle('Resumo semanal')).toHaveAttribute('aria-checked', 'false')
+    expect(toggle('Animações')).toHaveAttribute('aria-checked', 'true')
     expect(toggle('Ocultar saldos')).toHaveAccessibleDescription(
       'Esconder saldo, receitas e despesas no Dashboard',
     )
@@ -52,10 +52,20 @@ describe('configurações', () => {
     const user = renderPage()
     await screen.findByRole('heading', { name: 'Notificações' })
 
-    await user.click(toggle('Resumo semanal'))
+    await user.click(toggle('Alertas de gasto alto'))
     expect(await screen.findByText('Preferência salva.')).toBeInTheDocument()
-    expect(toggle('Resumo semanal')).toHaveAttribute('aria-checked', 'true')
-    expect((await settingsService.get()).weeklySummary).toBe(true)
+    expect(toggle('Alertas de gasto alto')).toHaveAttribute('aria-checked', 'false')
+    expect((await settingsService.get()).spendingAlerts).toBe(false)
+  })
+
+  it('resumo semanal e backup automático aparecem como "em breve", desligados', async () => {
+    renderPage()
+    await screen.findByRole('heading', { name: 'Notificações' })
+    for (const name of ['Resumo semanal', 'Backup automático']) {
+      expect(toggle(name)).toBeDisabled()
+      expect(toggle(name)).toHaveAttribute('aria-checked', 'false')
+      expect(toggle(name)).toHaveAccessibleDescription(/^Em breve/)
+    }
   })
 
   it('desligar lembretes de metas tira o alerta de meta do sino', async () => {

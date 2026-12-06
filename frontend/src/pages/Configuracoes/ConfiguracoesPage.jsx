@@ -29,7 +29,8 @@ const GROUPS = [
       {
         key: 'weeklySummary',
         label: 'Resumo semanal',
-        description: 'Receba um resumo por e-mail',
+        description: 'Em breve: receba um resumo por e-mail',
+        soon: true,
       },
     ],
   },
@@ -58,7 +59,8 @@ const GROUPS = [
       {
         key: 'autoBackup',
         label: 'Backup automático',
-        description: 'Fazer backup diário dos dados',
+        description: 'Em breve: fazer backup diário dos dados',
+        soon: true,
       },
     ],
   },
@@ -71,7 +73,10 @@ const cardTitle = (icon, title) => (
   </span>
 )
 
-/** Preferências do usuário. Cada chave é salva na hora e vale em todo o sistema. */
+/**
+ * Preferências do usuário. Cada chave é salva na hora e vale em todo o sistema.
+ * As marcadas com `soon` ainda não fazem nada: aparecem desligadas e não podem ser mudadas.
+ */
 export default function ConfiguracoesPage() {
   const { status, settings, mutate } = useData()
   const toast = useToast()
@@ -106,8 +111,14 @@ export default function ConfiguracoesPage() {
                     key={item.key}
                     label={item.label}
                     description={item.description}
-                    checked={saving?.key === item.key ? saving.value : settings[item.key]}
-                    disabled={saving !== null}
+                    checked={
+                      item.soon
+                        ? false
+                        : saving?.key === item.key
+                          ? saving.value
+                          : settings[item.key]
+                    }
+                    disabled={item.soon || saving !== null}
                     onChange={(value) => change(item.key, value)}
                   />
                 ))}
