@@ -144,6 +144,8 @@ Funções de apoio (`tests/integration/helpers.js`): `createTestUser()` cria um 
 | `POST /api/auth/register`      | —     | Cria a conta (`name`, `email`, `password`) → `201 { user, token }`                                                                               |
 | `POST /api/auth/login`         | —     | Entra (`email`, `password`) → `200 { user, token }`                                                                                              |
 | `GET /api/auth/me`             | Sim   | Dados do usuário logado → `200 { user }`                                                                                                         |
+| `PUT /api/auth/me`             | Sim   | Edita o perfil (`name`, `email`, `phone` e `city` opcionais) → `200 { user }`; e-mail de outra conta → `409`                                     |
+| `PUT /api/auth/password`       | Sim   | Troca a senha (`currentPassword`, `newPassword` com 8 ou mais caracteres) → `204`; senha atual errada → `400` no campo `currentPassword`         |
 | `GET /api/categories?type=`    | Sim   | Categorias padrão, do sistema e do usuário, em ordem alfabética → `200 [...]`. `type` (`ENTRADA`/`SAIDA`) filtra e deixa "Metas/Reserva" de fora |
 | `POST /api/categories`         | Sim   | Cria (`name`, `type`, `color` em `#RRGGBB`) → `201`                                                                                              |
 | `PUT /api/categories/:id`      | Sim   | Muda nome e cor; o tipo não muda → `200`                                                                                                         |

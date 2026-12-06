@@ -27,7 +27,6 @@ As capturas usam o usuário de demonstração, com dados fictícios.
 | **Relatórios** | Receitas e despesas por categoria em qualquer período, comparação de 2 a 6 meses com a variação de cada indicador, insights automáticos e exportação em PDF e CSV.                                                                                                       |
 | **Categorias** | Categorias padrão de receita e despesa, e categorias próprias de cada usuário.                                                                                                                                                                                           |
 
-> **Ainda só no modo simulado:** a edição do Perfil e o pedido de nova senha ("Esqueceu a senha?") não têm rota na API. Com a API ligada, elas não salvam nada. Nenhuma delas faz parte dos requisitos do MVP (RF01 a RF30).
 
 ## Tecnologias e por que cada uma
 
@@ -173,21 +172,6 @@ Navegador                                  Vercel
 
 Todas ficam em `/api`. Menos as de cadastro, login e health, todas exigem o cabeçalho `Authorization: Bearer <token>`.
 
-| Área          | Rotas                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Saúde         | `GET /health`                                                                                                           |
-| Conta         | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`                                                               |
-| Categorias    | `GET /categories`, `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id`                                  |
-| Transações    | `GET /transactions`, `POST /transactions`, `GET /transactions/:id`, `PUT /transactions/:id`, `DELETE /transactions/:id` |
-| Dashboard     | `GET /dashboard/summary`, `GET /dashboard/evolution`, `GET /dashboard/expenses-by-category`, `GET /dashboard/recent`    |
-| Metas         | `GET /goals`, `POST /goals`, `GET /goals/:id`, `PUT /goals/:id`, `DELETE /goals/:id`                                    |
-| Aportes       | `GET /goals/:id/contributions`, `POST /goals/:id/contributions`, `DELETE /goals/:id/contributions/:contributionId`      |
-| Orçamento     | `GET /budgets?month=`, `PUT /budgets/:month`, `POST /budgets/:month/copy-previous`                                      |
-| Contas        | `GET /bills`, `GET /bills/summary`, `POST /bills`, `PUT /bills/:id`, `DELETE /bills/:id`, `POST /bills/:id/pay`         |
-| Alertas       | `GET /alerts`, `POST /alerts/:key/dismiss`                                                                              |
-| Relatórios    | `GET /reports/categories?from=&to=`, `GET /reports/compare?months=`                                                     |
-| Insights      | `GET /insights?month=&limit=`                                                                                           |
-| Configurações | `GET /settings`, `PATCH /settings`                                                                                      |
 
 Os campos, filtros, respostas e erros de cada rota estão no [README do backend](backend/README.md#rotas).
 

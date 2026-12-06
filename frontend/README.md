@@ -88,6 +88,7 @@ Cada serviço escolhe a implementação com `selectService(simulado, api)`: os m
 | Área                      | Rotas da API                                                       | Issue |
 | ------------------------- | ------------------------------------------------------------------ | ----- |
 | Login e cadastro          | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`          | INT02 |
+| Perfil e senha            | `PUT /auth/me`, `PUT /auth/password`                               | BE19  |
 | Transações e categorias   | `/transactions` (listagem, criar, editar, excluir), `/categories`  | INT03 |
 | Dashboard e alertas       | `/dashboard/*`, `GET /goals?status=active`, `/alerts`              | INT04 |
 | Metas, aportes e resgates | `/goals`, `/goals/:id/contributions`                               | INT05 |
@@ -95,7 +96,7 @@ Cada serviço escolhe a implementação com `selectService(simulado, api)`: os m
 | Relatórios e insights     | `/reports/categories`, `/reports/compare`, `/insights`             | INT07 |
 | Configurações             | `/settings`                                                        | BE18  |
 
-Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. Recuperar senha e editar o perfil ainda não têm rota no backend.
+Ao abrir o app com uma sessão salva, o token é conferido com `GET /auth/me` (e os dados do usuário são atualizados); token recusado leva ao login. No Perfil, salvar usa `PUT /auth/me` e atualiza o nome no resto do sistema; o cartão Senha troca a senha com `PUT /auth/password`, conferindo a atual. Recuperar senha ainda não tem rota no backend.
 
 Na tela de Transações, filtros, busca, ordenação e página viram parâmetros da `GET /transactions`: o servidor filtra e pagina, e os totais acima da tabela vêm de `meta.totals`. A busca espera 300 ms depois da digitação e cancela a requisição anterior. O estado global ainda busca todas as transações (em páginas de 100) para a tela de Transações saber se há alguma e para o aviso de saldo no aporte.
 

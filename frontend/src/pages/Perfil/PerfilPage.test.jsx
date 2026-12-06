@@ -99,4 +99,38 @@ describe('perfil', () => {
 
     expect(await screen.findByText('Este e-mail já está cadastrado.')).toBeInTheDocument()
   })
+
+  it('troca a senha conferindo a atual; a nova vale no login', async () => {
+    const user = renderPage()
+    await screen.findByRole('heading', { level: 2, name: 'Senha' })
+    const submit = () => user.click(screen.getByRole('button', { name: 'Trocar senha' }))
+
+    await submit()
+    expect(screen.getByText('Informe sua senha atual.')).toBeInTheDocument()
+
+    await user.type(field('Senha atual'), 'errada123')
+    await user.type(field('Nova senha'), 'nova-senha-1')
+    await user.type(field('Confirmar nova senha'), 'nova-senha-1')
+    await submit()
+    expect(await screen.findByText('Senha atual incorreta.')).toBeInTheDocument()
+
+    await user.clear(field('Senha atual'))
+    await user.type(field('Senha atual'), DEMO_USER.password)
+    await submit()
+    expect(await screen.findByText('Senha alterada.')).toBeInTheDocument()
+    expect(field('Senha atual')).toHaveValue('')
+    await expect(
+      authService.login({ email: DEMO_USER.email, password: 'nova-senha-1' }),
+    ).resolves.toMatchObject({ user: { id: DEMO_USER.id } })
+  })
+
+  it('a confirmação precisa ser igual à nova senha', async () => {
+    const user = renderPage()
+    await screen.findByRole('heading', { level: 2, name: 'Senha' })
+    await user.type(field('Senha atual'), DEMO_USER.password)
+    await user.type(field('Nova senha'), 'nova-senha-1')
+    await user.type(field('Confirmar nova senha'), 'outra-senha-1')
+    await user.click(screen.getByRole('button', { name: 'Trocar senha' }))
+    expect(screen.getByText('As senhas não são iguais.')).toBeInTheDocument()
+  })
 })
