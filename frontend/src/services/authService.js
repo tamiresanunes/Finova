@@ -129,14 +129,34 @@ const mockAuthService = {
       return publicUser(user)
     })
   },
+
+  /**
+   * PUT /auth/password — troca a senha conferindo a atual.
+   * @param {{ currentPassword: string, newPassword: string }} input
+   * @returns {Promise<void>} 400 com a senha atual errada ou a nova curta demais
+   */
+  changePassword({ currentPassword, newPassword }) {
+    return mockRequest(({ user }) => {
+      const fields = {}
+      if (!currentPassword) fields.currentPassword = 'Informe sua senha atual.'
+      else if (currentPassword !== user.password) fields.currentPassword = 'Senha atual incorreta.'
+      if ((newPassword ?? '').length < MIN_PASSWORD_LENGTH) {
+        fields.newPassword = `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`
+      }
+      assertValid(fields)
+      user.password = newPassword
+    })
+  },
 }
 
-// API real (INT02). Recuperar senha e editar o perfil ainda não têm rota no backend:
-// continuam no simulado, que responde 503 com a API ligada.
+// API real (INT02 e BE19). Recuperar senha ainda não tem rota no backend: continua no
+// simulado, que responde 503 com a API ligada.
 const apiAuthService = {
   register: (input) => api.post('/auth/register', input, { auth: false }),
   login: (input) => api.post('/auth/login', input, { auth: false }),
   me: async () => (await api.get('/auth/me')).user,
+  updateProfile: async (input) => (await api.put('/auth/me', input)).user,
+  changePassword: (input) => api.put('/auth/password', input),
 }
 
 export const authService = selectService(mockAuthService, apiAuthService)

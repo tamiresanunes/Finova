@@ -2,7 +2,7 @@
 
 Aplicação web de finanças pessoais. O Finova ajuda a pessoa a registrar receitas e despesas, entender para onde vai o dinheiro, planejar o mês e acompanhar objetivos de economia.
 
-- **App publicado:** https://finova-frontend-six.vercel.app
+- **App publicado:** https://finova-tn.vercel.app
 - **API:** https://finova-api-peach.vercel.app/api (`GET /api/health` responde `{ "status": "ok" }`)
 
 ![Dashboard do Finova com saldo, receitas e despesas do mês, gráficos e alertas](docs/screenshots/dashboard.png)
@@ -27,7 +27,7 @@ As capturas usam o usuário de demonstração, com dados fictícios.
 | **Relatórios** | Receitas e despesas por categoria em qualquer período, comparação de 2 a 6 meses com a variação de cada indicador, insights automáticos e exportação em PDF e CSV.                                                                                                       |
 | **Categorias** | Categorias padrão de receita e despesa, e categorias próprias de cada usuário.                                                                                                                                                                                           |
 
-> **Ainda só no modo simulado:** as telas de Configurações (preferências), a edição do Perfil e o pedido de nova senha ("Esqueceu a senha?") não têm rota na API. Com a API ligada, elas não salvam nada. Nenhuma delas faz parte dos requisitos do MVP (RF01 a RF30).
+> **Ainda só no modo simulado:** o pedido de nova senha ("Esqueceu a senha?") não tem rota na API, porque precisa de um serviço de e-mail. Com a API ligada, ele não envia nada. Não faz parte dos requisitos do MVP (RF01 a RF30).
 
 ## Tecnologias e por que cada uma
 
@@ -173,26 +173,29 @@ Navegador                                  Vercel
 
 Todas ficam em `/api`. Menos as de cadastro, login e health, todas exigem o cabeçalho `Authorization: Bearer <token>`.
 
-| Área       | Rotas                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Saúde      | `GET /health`                                                                                                           |
-| Conta      | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`                                                               |
-| Categorias | `GET /categories`, `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id`                                  |
-| Transações | `GET /transactions`, `POST /transactions`, `GET /transactions/:id`, `PUT /transactions/:id`, `DELETE /transactions/:id` |
-| Dashboard  | `GET /dashboard/summary`, `GET /dashboard/evolution`, `GET /dashboard/expenses-by-category`, `GET /dashboard/recent`    |
-| Metas      | `GET /goals`, `POST /goals`, `GET /goals/:id`, `PUT /goals/:id`, `DELETE /goals/:id`                                    |
-| Aportes    | `GET /goals/:id/contributions`, `POST /goals/:id/contributions`, `DELETE /goals/:id/contributions/:contributionId`      |
-| Orçamento  | `GET /budgets?month=`, `PUT /budgets/:month`, `POST /budgets/:month/copy-previous`                                      |
-| Contas     | `GET /bills`, `GET /bills/summary`, `POST /bills`, `PUT /bills/:id`, `DELETE /bills/:id`, `POST /bills/:id/pay`         |
-| Alertas    | `GET /alerts`, `POST /alerts/:key/dismiss`                                                                              |
-| Relatórios | `GET /reports/categories?from=&to=`, `GET /reports/compare?months=`                                                     |
-| Insights   | `GET /insights?month=&limit=`                                                                                           |
+| Área          | Rotas                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Saúde         | `GET /health`                                                                                                           |
+| Conta         | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/me`, `PUT /auth/password`                         |
+| Categorias    | `GET /categories`, `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id`                                  |
+| Transações    | `GET /transactions`, `POST /transactions`, `GET /transactions/:id`, `PUT /transactions/:id`, `DELETE /transactions/:id` |
+| Dashboard     | `GET /dashboard/summary`, `GET /dashboard/evolution`, `GET /dashboard/expenses-by-category`, `GET /dashboard/recent`    |
+| Metas         | `GET /goals`, `POST /goals`, `GET /goals/:id`, `PUT /goals/:id`, `DELETE /goals/:id`                                    |
+| Aportes       | `GET /goals/:id/contributions`, `POST /goals/:id/contributions`, `DELETE /goals/:id/contributions/:contributionId`      |
+| Orçamento     | `GET /budgets?month=`, `PUT /budgets/:month`, `POST /budgets/:month/copy-previous`                                      |
+| Contas        | `GET /bills`, `GET /bills/summary`, `POST /bills`, `PUT /bills/:id`, `DELETE /bills/:id`, `POST /bills/:id/pay`         |
+| Alertas       | `GET /alerts`, `POST /alerts/:key/dismiss`                                                                              |
+| Relatórios    | `GET /reports/categories?from=&to=`, `GET /reports/compare?months=`                                                     |
+| Insights      | `GET /insights?month=&limit=`                                                                                           |
+| Configurações | `GET /settings`, `PATCH /settings`                                                                                      |
 
 Os campos, filtros, respostas e erros de cada rota estão no [README do backend](backend/README.md#rotas).
 
 ## Publicação
 
 A API e o frontend são dois projetos na Vercel ligados a este repositório: a `main` vira produção e cada PR ganha uma prévia. O banco é o PostgreSQL do Neon, com uma branch separada para as prévias. O passo a passo e as variáveis de cada ambiente estão no [README do backend](backend/README.md#publicação-na-vercel) e no [do frontend](frontend/README.md#publicação-na-vercel).
+
+Se o endereço do frontend mudar (domínio novo no projeto da Vercel), acrescente o novo no `FRONTEND_URL` da API (Production) e publique a API de novo. Sem isso, o navegador bloqueia as chamadas à API e ninguém consegue entrar.
 
 ## Principais regras de negócio
 

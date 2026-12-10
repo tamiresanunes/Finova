@@ -4,7 +4,7 @@ Teste manual de todos os requisitos (RF01 a RF30) no ambiente publicado. O MVP s
 
 ## Ambiente
 
-- **App:** https://finova-frontend-six.vercel.app
+- **App:** https://finova-tn.vercel.app
 - **API:** https://finova-api-peach.vercel.app/api (o `GET /api/health` responde `{"status":"ok"}`)
 - **Onde rodar:** no computador (Chrome, Firefox e Safari ou Edge) e no celular (navegador padrão do aparelho).
 - **Conta:** crie uma conta nova só para o teste, com dados fictícios (ex.: "Ana Teste", `ana.teste+qa@exemplo.com`). Ela começa vazia, o que deixa os resultados previsíveis. No fim, apague os dados criados ou guarde a conta só para testes.

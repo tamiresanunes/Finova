@@ -58,3 +58,27 @@ export async function getCurrentUser(userId) {
   if (!user) throw new AppError(401, 'INVALID_TOKEN', 'Sessão inválida. Entre novamente.')
   return publicUser(user)
 }
+
+/** PUT /auth/me: dados do perfil; e-mail de outra conta → 409. */
+export async function updateProfile(userId, data) {
+  const other = await prisma.user.findUnique({ where: { email: data.email }, select: { id: true } })
+  if (other && other.id !== userId) throw emailInUse()
+  try {
+    return publicUser(await prisma.user.update({ where: { id: userId }, data }))
+  } catch (error) {
+    if (error.code === 'P2002') throw emailInUse()
+    throw error
+  }
+}
+
+/** PUT /auth/password: troca a senha conferindo a atual; errada → 400 no campo da senha atual. */
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Verifique os campos destacados.', [
+      { field: 'currentPassword', message: 'Senha atual incorreta.' },
+    ])
+  }
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST)
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash } })
+}

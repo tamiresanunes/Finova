@@ -5,12 +5,13 @@ import Card from '../../components/Card/Card.jsx'
 import Input from '../../components/Input/Input.jsx'
 import LoadError from '../../components/LoadError/LoadError.jsx'
 import PageHeader from '../../components/PageHeader/PageHeader.jsx'
+import PasswordInput from '../../components/PasswordInput/PasswordInput.jsx'
 import Skeleton from '../../components/Skeleton/Skeleton.jsx'
 import { useToast } from '../../components/Toast/useToast.js'
 import { authService } from '../../services/index.js'
 import { formatMonth } from '../../utils/date.js'
 import { formatPhone } from '../../utils/format.js'
-import { focusFirstError, isValidEmail } from '../../utils/validation.js'
+import { MIN_PASSWORD_LENGTH, focusFirstError, isValidEmail } from '../../utils/validation.js'
 import './PerfilPage.css'
 
 const initialsOf = (name) =>
@@ -120,6 +121,90 @@ function ProfileForm({ profile, onSaved }) {
   )
 }
 
+const NO_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' }
+
+function validatePasswords({ currentPassword, newPassword, confirmPassword }) {
+  const errors = {}
+  if (!currentPassword) errors.currentPassword = 'Informe sua senha atual.'
+  if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    errors.newPassword = `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`
+  }
+  if (confirmPassword !== newPassword) errors.confirmPassword = 'As senhas não são iguais.'
+  return errors
+}
+
+/** Troca a senha conferindo a atual; a nova vale a partir do próximo login. */
+function PasswordForm() {
+  const toast = useToast()
+  const [values, setValues] = useState(NO_PASSWORDS)
+  const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
+
+  const fieldProps = (name) => ({
+    name,
+    value: values[name],
+    error: errors[name],
+    onChange: (event) => {
+      setValues((current) => ({ ...current, [name]: event.target.value }))
+      setErrors((current) => ({ ...current, [name]: undefined }))
+    },
+  })
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const found = validatePasswords(values)
+    setErrors(found)
+    if (Object.keys(found).length > 0) return focusFirstError(form, found)
+
+    setSaving(true)
+    try {
+      await authService.changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      })
+      setValues(NO_PASSWORDS)
+      toast.success('Senha alterada.')
+    } catch (error) {
+      if (error.fields) {
+        setErrors(error.fields)
+        focusFirstError(form, error.fields)
+      } else {
+        toast.error('Não foi possível trocar a senha. Tente novamente.')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="profile-form" noValidate onSubmit={handleSubmit}>
+      <PasswordInput
+        label="Senha atual"
+        autoComplete="current-password"
+        {...fieldProps('currentPassword')}
+      />
+      <span className="profile-form__spacer" aria-hidden="true" />
+      <PasswordInput
+        label="Nova senha"
+        placeholder={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres`}
+        autoComplete="new-password"
+        {...fieldProps('newPassword')}
+      />
+      <PasswordInput
+        label="Confirmar nova senha"
+        autoComplete="new-password"
+        {...fieldProps('confirmPassword')}
+      />
+      <div className="profile-form__actions">
+        <Button type="submit" variant="secondary" loading={saving}>
+          Trocar senha
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 /** Dados pessoais do usuário. Salvar atualiza o nome mostrado no resto do sistema. */
 export default function PerfilPage() {
   const { updateUser } = useAuth()
@@ -158,22 +243,27 @@ export default function PerfilPage() {
     content = <Skeleton variant="rect" height={360} />
   } else {
     content = (
-      <Card className="profile-card">
-        <div className="profile-card__header">
-          <span className="profile-card__avatar" aria-hidden="true">
-            {initialsOf(profile.name)}
-          </span>
-          <div>
-            <h2 className="profile-card__name">{profile.name}</h2>
-            {profile.createdAt && (
-              <p className="profile-card__since">
-                Membro desde {formatMonth(profile.createdAt.slice(0, 7))}
-              </p>
-            )}
+      <div className="profile">
+        <Card className="profile-card">
+          <div className="profile-card__header">
+            <span className="profile-card__avatar" aria-hidden="true">
+              {initialsOf(profile.name)}
+            </span>
+            <div>
+              <h2 className="profile-card__name">{profile.name}</h2>
+              {profile.createdAt && (
+                <p className="profile-card__since">
+                  Membro desde {formatMonth(profile.createdAt.slice(0, 7))}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-        <ProfileForm profile={profile} onSaved={handleSaved} />
-      </Card>
+          <ProfileForm profile={profile} onSaved={handleSaved} />
+        </Card>
+        <Card className="profile-card" title="Senha" titleAs="h2">
+          <PasswordForm />
+        </Card>
+      </div>
     )
   }
 
