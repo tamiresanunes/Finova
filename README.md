@@ -2,7 +2,7 @@
 
 Aplicação web de finanças pessoais. O Finova ajuda a pessoa a registrar receitas e despesas, entender para onde vai o dinheiro, planejar o mês e acompanhar objetivos de economia.
 
-- **App publicado:** https://finova-frontend-six.vercel.app
+- **App publicado:** https://finova-tn.vercel.app
 - **API:** https://finova-api-peach.vercel.app/api (`GET /api/health` responde `{ "status": "ok" }`)
 
 ![Dashboard do Finova com saldo, receitas e despesas do mês, gráficos e alertas](docs/screenshots/dashboard.png)
@@ -194,6 +194,8 @@ Os campos, filtros, respostas e erros de cada rota estão no [README do backend]
 ## Publicação
 
 A API e o frontend são dois projetos na Vercel ligados a este repositório: a `main` vira produção e cada PR ganha uma prévia. O banco é o PostgreSQL do Neon, com uma branch separada para as prévias. O passo a passo e as variáveis de cada ambiente estão no [README do backend](backend/README.md#publicação-na-vercel) e no [do frontend](frontend/README.md#publicação-na-vercel).
+
+Se o endereço do frontend mudar (domínio novo no projeto da Vercel), acrescente o novo no `FRONTEND_URL` da API (Production) e publique a API de novo. Sem isso, o navegador bloqueia as chamadas à API e ninguém consegue entrar.
 
 ## Principais regras de negócio
 
